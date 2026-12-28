@@ -28,7 +28,7 @@ card('kitchen', 'Caso Cocina', 'D', 'Caso', 2, 0, 0, 'Añade a tu mano copias de
 /* ===== Izquierda ===== */
 card('oscangutan', 'Oscangután', 'I', 'Político', 1, 2, 1, 'Vía urgente.', { di: 1 });
 card('loldo', 'Loldo', 'I', 'Político', 2, 3, 3, 'Corrupción. Último escándalo: inflige 1 de daño a todos los esbirros.', { cor: 1, dr: S => all(S).forEach(m => hit(S, ref(m), 1)), r: 'El Supremo condenó en junio de 2026 a Koldo García a 19 años y 8 meses por el caso mascarillas.' });
-card('ruis', 'Xavi Ruis', 'I', 'Medio', 2, 1, 5, 'Bloquear.', { bl: 1 });
+card('ruis', 'Xavier Ruis', 'I', 'Medio', 2, 1, 5, 'Bloquear.', { bl: 1 });
 card('toni', 'Toni el Maestro', 'I', 'Tertuliano', 2, 2, 2, 'Primera medida: inflige 1 de daño a un enemigo.', { tg: 'E', bc: (S, p, m, g) => hit(S, g, 1) });
 card('rufete', 'Gabriel Rufete', 'I', 'Político', 2, 2, 2, 'Último escándalo: roba una carta.', { dr: (S, p) => draw(S, p), v: 1.5, r: 'Los carteles de Rufián desaparecían de las farolas y se revendían en Wallapop por hasta 200 euros. ERC sacó 11 escaños.' });
 card('colada', 'Ada Colada', 'I', 'Político', 3, 3, 4, 'Primera medida: la próxima carta que juegues este turno cuesta 2 menos.', { bc: (S, p) => { S.p[p].disc = 2; }, r: 'El Frente Amplio de Ada Colau obtuvo 10 escaños el 29N, por detrás de ERC.' });
