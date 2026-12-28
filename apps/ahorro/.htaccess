@@ -2,3 +2,6 @@
 # (Require all granted sustituye al Require valid-user del .htaccess padre.)
 Satisfy any
 Require all granted
+
+# Que no se pueda leer este archivo desde fuera (Satisfy any anula esa protección)
+RedirectMatch 404 /\.ht

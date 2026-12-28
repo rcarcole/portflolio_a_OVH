@@ -28,3 +28,6 @@
 # /politicards es PÚBLICO: anula la contraseña que hereda de /apps.
 Satisfy any
 Require all granted
+
+# Que no se pueda leer este archivo desde fuera (Satisfy any anula esa protección)
+RedirectMatch 404 /\.ht
