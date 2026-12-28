@@ -1,6 +1,6 @@
 /* PolitiCards · interfaz */
 {
-const $ = s => document.querySelector(s), app = $('#app'), modal = $('#modal'), insp = $('#insp'), fx = $('#fx');
+const $ = s => document.querySelector(s), app = $('#app'), modal = $('#modal'), insp = $('#insp'), fx = $('#fx'), habla = $('#habla');
 const wait = ms => new Promise(r => setTimeout(r, ms * (set.fast ? .5 : 1) * (Q.length ? .7 : 1)));
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem('pc-' + k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { v === null ? localStorage.removeItem('pc-' + k) : localStorage.setItem('pc-' + k, JSON.stringify(v)); } catch { } };
@@ -340,7 +340,7 @@ function hueco(d, m) {
 }
 function hueco1(d, m) {
   const b0 = m[2].getBoundingClientRect(); m[0] = b0.left + b0.width / 2; m[3] = b0;
-  const W = d.offsetWidth, H = d.offsetHeight, b = m[3], st = Math.max(5, b.height * .08), rs = L => [...L].map(e => e.getBoundingClientRect()), N = rs(document.querySelectorAll('#game .mn .at,#game .mn .hp,#game .ld>b,#game .ld>u')), O = rs(fx.querySelectorAll('.bub')).filter((r, i) => fx.querySelectorAll('.bub')[i] !== d);
+  const W = d.offsetWidth, H = d.offsetHeight, b = m[3], st = Math.max(5, b.height * .08), rs = L => [...L].map(e => e.getBoundingClientRect()), N = rs(document.querySelectorAll('#game .mn .at,#game .mn .hp,#game .ld>b,#game .ld>u')), O = rs(habla.querySelectorAll('.bub')).filter((r, i) => habla.querySelectorAll('.bub')[i] !== d);
   let best = null;
   for (const low of [false, true]) for (let k = -4; k <= 9; k++) for (let i = -4; i <= 4; i++) {
     const X = Math.max(W / 2 + 6, Math.min(innerWidth - W / 2 - 6, m[0] + i / 4 * (W / 2 - 22))), Y = low ? b.bottom + 6 - k * st : b.top + 4 + k * st, t = low ? Y : Y - H; if (t < 4 || t + H > innerHeight - 4) continue;
@@ -350,9 +350,9 @@ function hueco1(d, m) {
   return best || [Math.max(W / 2 + 6, Math.min(innerWidth - W / 2 - 6, m[0])), b.bottom + 6, true];
 }
 function bubble(r, x, k = '') {
-  const m = mid(r); if (!m || !x) return; const z = r[0] === 'h' ? r : m[2].parentNode.id; fx.querySelectorAll(`.bub[data-z="${z}"]`).forEach(e => e.remove());
+  const m = mid(r); if (!m || !x) return; const z = r[0] === 'h' ? r : m[2].parentNode.id; habla.querySelectorAll(`.bub[data-z="${z}"]`).forEach(e => e.remove());
   const ms = x[1] ? Math.min(8000, 2600 + x[0].length * 55) : Math.max(2000, 1000 + x[0].length * 36), d = pop('bub ' + (x[1] ? 'real ' : '') + k, x[1] ? `«${x[0]}»<small>${x[1]}</small>` : x[0], m[0], m[3].top + 4, ms, `animation-duration:${ms}ms`);
-  d.dataset.z = z; const [X, Y, low] = hueco(d, m); d.style.left = X + 'px'; d.style.top = Y + 'px'; d.classList.toggle('low', low); d.style.setProperty('--px', Math.max(16, Math.min(d.offsetWidth - 16, m[0] - X + d.offsetWidth / 2)) + 'px');
+  habla.append(d); d.dataset.z = z; const [X, Y, low] = hueco(d, m); d.style.left = X + 'px'; d.style.top = Y + 'px'; d.classList.toggle('low', low); d.style.setProperty('--px', Math.max(16, Math.min(d.offsetWidth - 16, m[0] - X + d.offsetWidth / 2)) + 'px');
 }
 /* el líder contesta cuando entra alguien a quien le dijo algo de verdad */
 function reply(id) { const run0 = run; for (const p of [0, 1]) { const h = S.p[p].hero, L = LORE[h].filter(x => x[4]?.includes(id)), k = h + '>' + id; if (!L.length || cusd(h) || M.said?.[k]) continue; (M.said ??= {})[k] = 1; setTimeout(() => { if (run0 === run && $('#game')) { bubble('h' + p, fresh(k, L)); sfx.talk(HERO[h].n); } }, set.fast ? 900 : 1500); return; } }
@@ -823,7 +823,7 @@ async function jugada(m) {
   await play(evs); if (id !== run || playing()) return; busy = false; render(); settle();
 }
 function recoloca(m) {
-  run++; Q = []; cur = null; mandado = 0; cambiando = null; hand0(null); close(); fx.innerHTML = ''; arrow(); M = M?.net ? { ...M, frena: null } : { ai: 1, net: 1, log: [], names: {}, said: {} }; M.fin = m.ms ? performance.now() + m.ms : 0;
+  run++; Q = []; cur = null; mandado = 0; cambiando = null; hand0(null); close(); fx.innerHTML = habla.innerHTML = ''; arrow(); M = M?.net ? { ...M, frena: null } : { ai: 1, net: 1, log: [], names: {}, said: {} }; M.fin = m.ms ? performance.now() + m.ms : 0;
   if (m.fase === 'mano' && !m.listo) { M.yacambio = m.cambio; return start(null, null, M, m.s); }
   S = m.s; S.ev = []; view = 0; sel = null; busy = false; seen = new Set(S.p.flatMap(P => P.board.map(x => x.u))); shell(); render(); music('game', 1);
   if (m.fase === 'mano') esperaRival(); else if (m.fase === 'fin') finish(); else settle(); if (!m.rival && m.fase !== 'fin') aviso('El rival ha perdido la conexión. Si no vuelve en un minuto, ganas.');
@@ -844,7 +844,7 @@ function deRed(m) {
   if (m.t === 'jugada') return jugada(m);
   if (m.t === 'no') { mandado = 0; if (m.s && !playing()) { S = m.s; S.ev = []; busy = false; render(); settle(); } else { busy = !!(S.over || S.vote || S.act === 1); live(); } return pop('fl x', m.x, innerWidth / 2, innerHeight * .6, 1600); }
   if (m.t === 'rival') return aviso(m.on || S.over ? '' : 'El rival ha perdido la conexión. Si no vuelve en un minuto, ganas.');
-  if (m.t === 'fin') { run++; Q = []; cur = null; hand0(null); close(); fx.innerHTML = ''; S = m.s; S.ev = []; M.frena = null; M.motivo = { abandono: ['El rival ha abandonado.', 'Has abandonado.'], tiempo: ['Al rival se le ha acabado el tiempo tres veces.', 'Se te ha acabado el tiempo tres veces.'], desconexion: ['El rival ha perdido la conexión.', 'Has perdido la conexión.'] }[m.motivo]?.[+m.yo]; render(); return finish(); }
+  if (m.t === 'fin') { run++; Q = []; cur = null; hand0(null); close(); fx.innerHTML = habla.innerHTML = ''; S = m.s; S.ev = []; M.frena = null; M.motivo = { abandono: ['El rival ha abandonado.', 'Has abandonado.'], tiempo: ['Al rival se le ha acabado el tiempo tres veces.', 'Se te ha acabado el tiempo tres veces.'], desconexion: ['El rival ha perdido la conexión.', 'Has perdido la conexión.'] }[m.motivo]?.[+m.yo]; render(); return finish(); }
   if (m.t === 'quiereotra') { const b = modal.querySelector('.papers [data-b="0"]'); if (b) b.textContent = 'El rival quiere la revancha. ¿Aceptas?'; }
 }
 /* cuenta atrás: solo se enseña cuando queda medio minuto */
@@ -864,7 +864,7 @@ function salaEspera(aun) {
 }
 
 /* ---------- pantallas ---------- */
-function leave() { if (M?.net) { RED.di({ t: 'rinde' }); RED.cierra(); } aviso(''); run++; Q = []; cur = null; hand0(null); busy = false; sel = null; drag = null; S = null; M = null; close(); unspect(); arrow(); fx.innerHTML = ''; app.scrollTop = 0; }
+function leave() { if (M?.net) { RED.di({ t: 'rinde' }); RED.cierra(); } aviso(''); run++; Q = []; cur = null; hand0(null); busy = false; sel = null; drag = null; S = null; M = null; close(); unspect(); arrow(); fx.innerHTML = habla.innerHTML = ''; app.scrollTop = 0; }
 const CONGRESO = `<svg viewBox="0 0 400 200" aria-hidden="true"><path d="M20 200V86h360v114z" fill="#ead9b8"/><path d="M290 86h90v114h-90z" fill="#d6c094"/><path d="M12 78h376v10H12z" fill="#f6ead0"/><path d="M96 78L200 26l104 52z" fill="#f6ead0"/><path d="M118 74l82-41 82 41z" fill="#d6c094"/>${[106, 140, 174, 208, 242, 276].map(x => `<path d="M${x} 90h18v96h-18z" fill="#fff8e6"/><path d="M${x + 11} 90h7v96h-7z" fill="#dcc89f"/><path d="M${x - 3} 88h24v7h-24zM${x - 3} 184h24v6h-24z" fill="#f6ead0"/>`).join('')}${[34, 66, 322, 354].map(x => `<path d="M${x} 104h18v30h-18zM${x} 148h18v32h-18z" fill="#7d9bb0"/>`).join('')}<path d="M200 26V2" stroke="#8a6a3c" stroke-width="3"/><path d="M201 3h30v18h-30z" fill="#d62f3e"/><path d="M201 8h30v8h-30z" fill="#f6b72e"/><path d="M80 200l12-10h216l12 10z" fill="#c9b588"/></svg>`;
 function menu() {
   leave(); music('menu'); const m = load('match', null), ok = m && m.S && m.S.p && !m.M?.hot && HERO[m.S.p[0].hero];

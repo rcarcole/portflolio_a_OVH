@@ -117,6 +117,8 @@ svg{display:block}
 .gl{background:#1f2229;color:#fff;border-radius:10px;padding:9px 12px;margin-top:8px;font-size:15px;line-height:1.25}.gl b{color:var(--gold)}
 #arrow{position:fixed;inset:0;width:100%;height:100%;z-index:28;pointer-events:none;display:none}#arrow path{fill:none;stroke:#d62f3e;stroke-width:11;stroke-dasharray:18 9;stroke-linecap:round}#arrow circle{fill:none;stroke:#d62f3e;stroke-width:7}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:26;overflow:hidden}
+/* los bocadillos van por encima de la carta que ataca (28) y por debajo de las fichas (30) */
+#habla{position:fixed;inset:0;pointer-events:none;z-index:29;overflow:hidden}
 .fl{position:absolute;transform:translate(-50%,-50%);font:400 34px/1 var(--t);color:#fff;-webkit-text-stroke:7px #c0152b;paint-order:stroke;white-space:nowrap;animation:fl 1s forwards}.fl.h{-webkit-text-stroke-color:#1c7a3c}.fl.x{font-size:17px;-webkit-text-stroke-color:#1f2229;-webkit-text-stroke-width:6px}
 @keyframes fl{0%{transform:translate(-50%,-50%) scale(.4)}20%{transform:translate(-50%,-60%) scale(1.25)}70%{opacity:1}100%{transform:translate(-50%,-150%);opacity:0}}
 .bub{position:absolute;transform:translate(-50%,-100%);background:#ffffffe6;color:var(--ink);font-weight:700;font-size:16px;line-height:1.1;padding:8px 13px;border-radius:16px;max-width:210px;text-align:center;box-shadow:0 4px 0 #0004;animation:bu 2s forwards}.bub::after{content:"";position:absolute;left:50%;bottom:-9px;border:10px solid transparent;border-top-color:#ffffffe6;border-bottom:0;transform:translateX(-50%)}
@@ -310,7 +312,7 @@ body:has(#modal:not([hidden])) #insp{z-index:50}[data-info]{cursor:help;user-sel
 .mano .tools{position:fixed!important;z-index:45!important}.mano .tools #th{display:none}
 @media(max-width:460px){.menu .top{padding-top:58px}}
 
-#game .atkr{position:relative;z-index:30}
+#game .atkr{position:relative;z-index:28}
 .hc.q{opacity:.25;pointer-events:none}.mn .tag.wt{background:#8a5a00}
 .tiro{position:absolute;left:0;top:0;z-index:8;filter:drop-shadow(0 5px 5px #0007);will-change:transform}.tiro svg,.tiro canvas{width:100%;height:100%;display:block;overflow:visible}.tiro canvas{image-rendering:pixelated}.gota{position:absolute;z-index:7;border-radius:50%}
 .chaq{position:absolute;z-index:6}.chaq .jk{position:absolute;left:-9%;width:118%;top:58%;filter:drop-shadow(0 4px 0 #0005)}.chaq .jk svg{display:block;width:100%}
