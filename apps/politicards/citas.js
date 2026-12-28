@@ -13,10 +13,10 @@ addQ('tabernero', [
   ['Me llaman rata, me llaman chepudo.', 'Sobre los insultos en campaña. Madrid, abril de 2021', ['mariscal', 'canas'], 'https://okdiario.com/espana/pablo-iglesias-queja-que-llamen-rata-pero-pidio-consejo-ministros-normalizar-insulto-7133950'],
   ['Los escraches no son más que el jarabe democrático que aplican los de abajo a los de arriba.', '2013', 0, 'https://www.publico.es/opinion/columnas/jarabe-democratico.html', ['jarabe']],
   ['Pedro, solo quedamos tú y yo.', 'Investidura fallida de Sánchez. Marzo de 2016', ['pedro'], 'https://www.periodicodeibiza.es/opinion/firmas-del-dia/2016/03/06/180292/repente-cal-viva.html'],
-  ['Creo que les gustaría dar un golpe de Estado, pero que no se atreven.', 'A Vox. Congreso, mayo de 2020', ['mariscal'], 'https://okdiario.com/espana/bronca-congreso-pablo-iglesias-mas-macarra-acusa-vox-querer-dar-golpe-estado-5675124/amp', ['titan', 'tejero']]]);
+  ['Creo que les gustaría dar un golpe de Estado, pero que no se atreven.', 'A Nox. Congreso, mayo de 2020', ['mariscal'], 'https://okdiario.com/espana/bronca-congreso-pablo-iglesias-mas-macarra-acusa-vox-querer-dar-golpe-estado-5675124/amp', ['titan', 'tejero']]]);
 addQ('mariscal', [
   ['La investidura está hecha.', 'Sobre hacer presidente a Feijóo. Congreso, diciembre de 2026', ['mariano'], 'https://valenciaplaza.com/valenciaplaza/nacional/abascal-da-por-hecha-la-investidura-de-feijoo-pero-cree-que-pp-y-vox-podrian-llegar-a-las-consultas-con-el-rey-sin-acuerdo'],
-  ['Donde esté Vox estaré yo.', 'Sobre si entrará en el Gobierno. Diciembre de 2026', 0, 'https://okdiario.com/espana/sintonia-feijoo-abascal-congreso-apreton-manos-plenas-negociaciones-nuevo-gobierno-21461015/amp']]);
+  ['Donde esté Nox estaré yo.', 'Sobre si entrará en el Gobierno. Diciembre de 2026', 0, 'https://okdiario.com/espana/sintonia-feijoo-abascal-congreso-apreton-manos-plenas-negociaciones-nuevo-gobierno-21461015/amp']]);
 addQ('mariano', [['Aitor, has cambiado el tractor por la hoz y el martillo.', 'A Aitor Esteban. Congreso, noviembre de 2023', 0, 'https://elespanol.com/espana/politica/20231116/pnv-amenaza-feijoo-revelar-ofrecieron-anade-falla-motor-aceite-vox/810169034_0.html', ['bisagra']]]);
 addQ('rojas', [
   ['Cuanto peor mejor para todos y cuanto peor para todos mejor, mejor para mí el suyo beneficio político.', 'A Pablo Iglesias. Moción de censura, junio de 2017', ['tabernero'], 'https://www.diariodeleon.es/nacional/170613/323094/nuevo-trabalenguas-mariano-rajoy.html'],
@@ -31,13 +31,13 @@ LORE.rojas.find(x => x[0].startsWith('Un vaso'))[1] = 'Sobre la salida de Catalu
 addQ('canas', [
   ['España me debe una: hemos sacado a Pablo Iglesias de la Moncloa.', 'Marzo de 2021', ['tabernero'], 'https://www.vozpopuli.com/espana/ayuso-sacado-iglesias-moncloa.html'],
   ['Voy a cambiar el lema de campaña; pasará a llamarse «Comunismo o libertad».', 'El día que Iglesias se presentó en Madrid. Marzo de 2021', ['tabernero', 'yoli', 'ione'], 'https://www.ultimahora.es/noticias/nacional/2021/03/15/1246751/ayuso-espana-debe-hemos-sacado-pablo-iglesias-moncloa.html'],
-  ['Todo lo que dice Vox es mentira.', 'Junio de 2026', ['mariscal'], 'https://www.elespanol.com/castilla-y-leon/region/20260618/ayuso-pone-castilla-leon-ejemplo-criticar-vox-discurso-gobernar-redes/1003744291172_0.html']]);
+  ['Todo lo que dice Nox es mentira.', 'Junio de 2026', ['mariscal'], 'https://www.elespanol.com/castilla-y-leon/region/20260618/ayuso-pone-castilla-leon-ejemplo-criticar-vox-discurso-gobernar-redes/1003744291172_0.html']]);
 
 addQ('pedro', [
   ['Yo creo, señor Abascal, que a usted se le hacen muy largas estas preguntas.', 'Congreso, diciembre de 2025', ['mariscal'], 'https://www.lamoncloa.gob.es/presidente/intervenciones/Paginas/2025/20251209-sesion-control-pg-congreso-diputados.aspx'],
-  ['Todos unidos por la pasta para hacer negocio con los derechos de la gente.', 'Sobre Ayuso. Congreso del PSOE de Madrid, febrero de 2025', ['canas'], 'https://www.elindependiente.com/espana/2025/02/02/sanchez-identifica-a-ayuso-con-la-multinacional-ultraderechista-todos-unidos-por-la-pasta-para-hacer-negocio-con-los-derechos-de-la-gente/']]);
+  ['Todos unidos por la pasta para hacer negocio con los derechos de la gente.', 'Sobre Ayuso. Congreso del PSAE de Madrid, febrero de 2025', ['canas'], 'https://www.elindependiente.com/espana/2025/02/02/sanchez-identifica-a-ayuso-con-la-multinacional-ultraderechista-todos-unidos-por-la-pasta-para-hacer-negocio-con-los-derechos-de-la-gente/']]);
 addQ('yoli', [
-  ['En una dictadura, señorías, no pasan estas cosas.', 'A Vox, que acababa de irse del pleno. Congreso, noviembre de 2023', ['mariscal'], 'https://alicanteplaza.es/alicanteplaza/diazacusaalppdeviolentarlaconstitucionyrespondeavoxenunadictaduranoestarianaquisentados'],
+  ['En una dictadura, señorías, no pasan estas cosas.', 'A Nox, que acababa de irse del pleno. Congreso, noviembre de 2023', ['mariscal'], 'https://alicanteplaza.es/alicanteplaza/diazacusaalppdeviolentarlaconstitucionyrespondeavoxenunadictaduranoestarianaquisentados'],
   ['¿Vais a hacer lo mismo que con la reforma laboral?', 'A Feijóo. Congreso de UGT, noviembre de 2024', ['mariano'], 'https://www.eldiario.es/1_b4cefa']]);
 addQ('ione', [
   ['Es evidente que la solución a los problemas de la gente no la va a traer el PP.', 'Congreso, junio de 2026', ['mariano', 'rojas', 'canas'], 'https://www.ultimahora.es/noticias/nacional/2026/06/17/2652015/podemos-acusa-sanchez-dar-gasolina-vox-corrupcion-presidente-pide-equivocarse-bando.html'],
@@ -47,7 +47,7 @@ addQ('mariscal', [['No, Pablo. A los tuyos los educas tú. A los míos yo.', 'A 
 addQ('canas', [
   ['A mí qué más me da lo que hable si nadie habla con él.', 'Sobre el inglés de Sánchez. Mitin en Móstoles, noviembre de 2026', ['pedro'], 'https://www.esdiario.com/nacional/261115/202991/ayuso-sanchez-ingles-nadie-habla-mostoles_amp.html'],
   ['Perdón por no ser socialista.', 'A Sánchez, por sus vacaciones. Agosto de 2020', ['pedro'], 'https://www.esdiario.com/nacional/260811/195206/perdon-socialista-dardo-ayuso-sanchez-falcon-vacaciones.html'],
-  ['Tú y tu equipo fuera. Te han tangao.', 'A Iglesias, por la ruptura con Sumar. Noviembre de 2023', ['tabernero'], 'https://elespanol.com/madrid/comunidad/20231115/respuesta-ayuso-iglesias-anunciar-ruptura-sumar-equipo-tangao/809919305_0.html']]);
+  ['Tú y tu equipo fuera. Te han tangao.', 'A Iglesias, por la ruptura con Restar. Noviembre de 2023', ['tabernero'], 'https://elespanol.com/madrid/comunidad/20231115/respuesta-ayuso-iglesias-anunciar-ruptura-sumar-equipo-tangao/809919305_0.html']]);
 /* si una frase lleva destinatario, solo se dice con ese líder enfrente (o con esas cartas en la mesa) */
 for (const [h, s, a] of [['pedro', '¿Qué parte', ['rojas']], ['tabernero', 'Cierre al salir', ['mariscal']]]) LORE[h].find(x => x[0].startsWith(s))[2] = a;
 
@@ -55,7 +55,7 @@ for (const [h, s, a] of [['pedro', '¿Qué parte', ['rojas']], ['tabernero', 'Ci
 const DUEL = [
   ['pedro', 'rojas', 'El presidente del Gobierno, señor Rajoy, tiene que ser una persona decente. Y usted no lo es.', 'De lo que no se puede recuperar uno es de la afirmación ruin, mezquina y miserable que ha hecho hoy aquí.', 'Cara a cara en televisión, diciembre de 2015', 'https://beteve.cat/politica/cara-a-cara-pedro-sanchez-mariano-rajoy-debat/'],
   ['pedro', 'mariano', 'Nace la original teoría de «no soy presidente porque no quiero». ¡Esta es la mejor!', 'Yo no soy presidente porque no me vendo ni vendo a los españoles.', 'Investidura, noviembre de 2023', 'https://www.publico.es/politica/diez-momentos-cara-cara-sanchez-feijoo.html'],
-  ['yoli', 'mariano', 'Es el mundo de los cohetes para escapar de la Tierra.', 'Con esta proyección, en las próximas elecciones generales ustedes se irán al espacio.', 'Ella, sobre los ultrarricos; él se lo devolvió a Sumar. Septiembre de 2023', 'https://www.vozpopuli.com/espana/feijoo-broma-sumar-espacio.html'],
+  ['yoli', 'mariano', 'Es el mundo de los cohetes para escapar de la Tierra.', 'Con esta proyección, en las próximas elecciones generales ustedes se irán al espacio.', 'Ella, sobre los ultrarricos; él se lo devolvió a Restar. Septiembre de 2023', 'https://www.vozpopuli.com/espana/feijoo-broma-sumar-espacio.html'],
   ['tabernero', 'pedro', 'Desconfíe de los consejos de aquellos que tienen manchado su pasado de cal viva.', 'Me siento muy orgulloso de Felipe González.', 'Sobre González y los GAL. Investidura, marzo de 2016', 'https://valenciaplaza.com/valenciaplaza/pablo-iglesias-arremete-contra-los-socialistas-con-un-pasado-manchado-de-cal-viva'],
   ['tabernero', 'canas', 'Un militante debe estar allí donde es útil en cada momento.', 'España me debe una: hemos sacado a Pablo Iglesias de la Moncloa.', 'Él deja el Gobierno para ser candidato en Madrid. Los dos, el 15 de marzo de 2021', 'https://www.deia.eus/politica/2021/03/15/pablo-iglesias-disputara-ayuso-presidencia-1975772.amp.html'],
   ['mariscal', 'pedro', 'Nosotros no le odiamos, pero usted nos odia.', 'La realidad va por un lado y usted por otro.', 'Moción de censura, 21 de octubre de 2020', 'https://www.periodicodeibiza.es/noticias/nacional/2020/10/21/1207281/tenso-duelo-entre-abascal-sanchez-calificativos-mentiroso-depredador-valores-falso-patriota.html'],
@@ -75,18 +75,18 @@ const SAYS = {
   echenique: [['En el mundo real, el coronavirus está absolutamente controlado en España.', '25 de febrero de 2020', 0, 'https://www.moncloa.com/2020/03/18/echenique-coronavirus-82523/']],
   labordeta: [['¡A la mierda!', 'A la bancada del PP. Congreso, 2003', ['rojas', 'mariano', 'canas', 'mariscal'], 'https://theobjective.com/espana/politica/2024-05-30/yolanda-diaz-mierda-expresion-acabo/', ['bigotes']]],
   tejero: [['¡Quieto todo el mundo!', 'Asalto al Congreso, 23 de febrero de 1981', 0, 'https://www.delfino.cr/2026/02/murio-antonio-tejero-militar-que-asalto-el-congreso-de-espana-en-un-intento-de-golpe-de-estado-en-1981'], ['¡Se sienten, coño!', 'Asalto al Congreso, 23 de febrero de 1981', 0, 'https://www.delfino.cr/2026/02/murio-antonio-tejero-militar-que-asalto-el-congreso-de-espana-en-un-intento-de-golpe-de-estado-en-1981']],
-  buxade: [['Lo que más se parece a un dirigente del PP es uno del PSOE.', 'Rueda de prensa de Vox, 2023', 0, 'https://www.vozpopuli.com/espana/elecciones-generales-2023/vox-ruptura-pp-psoe.html']],
+  buxade: [['Lo que más se parece a un dirigente del PP es uno del PSAE.', 'Rueda de prensa de Nox, 2023', 0, 'https://www.vozpopuli.com/espana/elecciones-generales-2023/vox-ruptura-pp-psoe.html']],
   villacis: [['Del PP no se fían ni los suyos.', 'Entrevista en The Objective, febrero de 2022', 0, 'https://theobjective.com/espana/2022-02-26/begona-villacis-ciudadanos-entrevista/'], ['Los que me llaman pija no se han pasado la carrera currando en Zara.', 'Entrevista en The Objective, enero de 2024', 0, 'https://theobjective.com/espana/madrid/2024-01-08/begona-villacis-llaman-pija-currado-zara/']],
   botella: [['A relaxing cup of café con leche in Plaza Mayor.', 'Candidatura olímpica de Madrid. Buenos Aires, septiembre de 2013', 0, 0]],
   bigotes: [['España va bien.', '1997', 0, 'https://www.eldebate.com/espana/20220203/frases-mas-famosas-politicos-espanoles-pronunciadas-actual-periodo-democratico.html'], ['Cuando estoy en círculos reducidos, no muy amplios, la hablo también.', 'Sobre la lengua catalana. TV3, marzo de 1996', 0, 'https://www.mallorcadiario.com/del-pujol-enano-habla-castalleno-a', ['maletero', 'rufete']]],
   bean: [['La Tierra no pertenece a nadie, salvo al viento.', 'Cumbre del clima de Copenhague, diciembre de 2009', 0, 'https://www.libertaddigital.com/nacional/2011-07-29/las-frases-miticas-de-zapatero-1276431113/'], ['El infinito es el infinito; el universo es infinito muy probablemente.', 'Mitin en San Sebastián, julio de 2023', 0, 'https://theobjective.com/espana/politica/2023-07-18/mitin-zapatero-voto-sanchez/']],
-  patxi: [['Vamos a ver, Pedro, ¿sabes lo que es una nación?', 'A Sánchez. Primarias del PSOE, mayo de 2017', ['pedro'], 'https://www.elindependiente.com/politica/2017/07/29/pedro-sabes-ya-que-es-una-nacion/amp/']],
+  patxi: [['Vamos a ver, Pedro, ¿sabes lo que es una nación?', 'A Sánchez. Primarias del PSAE, mayo de 2017', ['pedro'], 'https://www.elindependiente.com/politica/2017/07/29/pedro-sabes-ya-que-es-una-nacion/amp/']],
   rufete: [['155 monedas de plata.', 'Sobre Puigdemont. Twitter, octubre de 2017', 0, 'https://www.vilaweb.cat/noticies/video-rufian-insulta-puigdemont-tarat-independencia/', ['maletero']]],
-  bisagra: [['Si bien me quieres, Mariano, da menos leña y más grano.', 'A Rajoy. Investidura, octubre de 2016', ['rojas'], 'https://www.noticiasdenavarra.com/politica/2025/03/31/mejores-frases-aitor-esteban-congreso-diputados-9462436.html'], ['Alberto, tu tractor tiene gripado el motor por usar aceite Vox.', 'A Feijóo. Investidura, noviembre de 2023', ['mariano'], 'https://www.deia.eus/politica/2023/11/16/aitor-esteban-feijoo-alberto-tractor-7523418.amp.html']],
+  bisagra: [['Si bien me quieres, Mariano, da menos leña y más grano.', 'A Rajoy. Investidura, octubre de 2016', ['rojas'], 'https://www.noticiasdenavarra.com/politica/2025/03/31/mejores-frases-aitor-esteban-congreso-diputados-9462436.html'], ['Alberto, tu tractor tiene gripado el motor por usar aceite Nox.', 'A Feijóo. Investidura, noviembre de 2023', ['mariano'], 'https://www.deia.eus/politica/2023/11/16/aitor-esteban-feijoo-alberto-tractor-7523418.amp.html']],
   balos: [['No tengo a nadie detrás ni al lado.', 'Congreso, febrero de 2024', 0, 'https://www.deia.eus/politica/2024/02/27/comparecencia-jose-luis-abalos-diez-7931652.amp.html']],
   inmaduro: [['Así como Cristo multiplicó los penes… perdón, los peces y los panes.', 'Agosto de 2013', 0, 'https://www.eluniverso.com/vida-estilo/2013/08/28/nota/1357771/panes-peces-penes-ultimo-desliz-maduro'], ['Hoy tenemos millones y millonas de Bolívar.', '2013', 0, 'https://www.primicias.ec/internacional/frases-famosas-nicolas-maduro-presidente-venezuela-memes-113026/']],
-  paje: [['En el extrarradio de la Constitución, a punto de pisar la frontera constitucional.', 'Sobre su propio partido, el PSOE. Enero de 2024', 0, 'https://valenciaplaza.com/page-cree-psoe-esta-extrarradio-constitucion-dice-no-hay-terrorismo-bueno']],
-  oscangutan: [['Quien está en el extrarradio del PSOE es el señor Page, desde hace bastante tiempo.', 'Enero de 2024', 0, 'https://www.publico.es/politica/puente-responde-dureza-page-asegura-extrarradio-psoe.html', ['paje']]],
+  paje: [['En el extrarradio de la Constitución, a punto de pisar la frontera constitucional.', 'Sobre su propio partido, el PSAE. Enero de 2024', 0, 'https://valenciaplaza.com/page-cree-psoe-esta-extrarradio-constitucion-dice-no-hay-terrorismo-bueno']],
+  oscangutan: [['Quien está en el extrarradio del PSAE es el señor Page, desde hace bastante tiempo.', 'Enero de 2024', 0, 'https://www.publico.es/politica/puente-responde-dureza-page-asegura-extrarradio-psoe.html', ['paje']]],
   tallado: [['Ver, oír y callar, su epitafio político.', 'A Yolanda Díaz. Congreso, abril de 2026', ['yoli'], 'https://theobjective.com/espana/politica/2026-04-29/tellado-silencia-yolanda-diaz/']],
   titan: [['Esto es un espectáculo lamentable, no voy a tolerar esto.', 'A Pablo Iglesias, antes de irse. Congreso, mayo de 2020', 0, 'https://okdiario.com/espana/bronca-congreso-pablo-iglesias-mas-macarra-acusa-vox-querer-dar-golpe-estado-5675124/amp']],
   motosierra: [['¡Viva la libertad, carajo!', 'Su grito de campaña desde 2021', 0, 'https://en.wikipedia.org/wiki/%C2%A1Viva_la_libertad,_carajo!']],
@@ -97,7 +97,7 @@ const SAYS = {
 const ARCH = [
   ['En España enterramos muy bien.', 'Alfredo Pérez Rubalcaba', 'https://www.eldebate.com/espana/20220203/frases-mas-famosas-politicos-espanoles-pronunciadas-actual-periodo-democratico.html'],
   ['Gato blanco o gato negro, da igual; lo importante es que cace ratones.', 'Felipe González, citando a Deng Xiaoping', 'https://www.eldebate.com/espana/20220203/frases-mas-famosas-politicos-espanoles-pronunciadas-actual-periodo-democratico.html'],
-  ['Pedro, no mientas, cariño.', 'Susana Díaz a Pedro Sánchez, primarias del PSOE, mayo de 2017', 'https://www.elindependiente.com/politica/2017/05/15/pedro-sanchez-susana-diaz-primarias-psoe/amp/'],
+  ['Pedro, no mientas, cariño.', 'Susana Díaz a Pedro Sánchez, primarias del PSAE, mayo de 2017', 'https://www.elindependiente.com/politica/2017/05/15/pedro-sanchez-susana-diaz-primarias-psoe/amp/'],
   ['Puedo prometer y prometo.', 'Adolfo Suárez, campaña de 1977', 0]
 ];
 
@@ -134,3 +134,15 @@ const PIQUES = [
 ];
 /* lo último que dicen algunos justo antes de caer */
 const ADIOS = { fokas: ['¡¡¡Eres un fr4c4sado y un mierd4s!!! ¡¡¡Eres el perfecto ejemplo de todo lo que yo hablaba!!! ¡¡¡Eres una p7t4 bas7r4!!!', 'A uno de su chat. Clip viral de Twitch', 0, 'https://www.tiktok.com/discover/xokas-eres-el-ejemplo-perfecto'] };
+
+/* lo que dice cada líder al perder la partida: [texto, fecha y lugar, 0, enlace] */
+const DESPEDIDA = {
+  pedro: ['Yo ya no estaré al frente, pero estaré en cada causa justa.', 'Al dimitir. Ferraz, noviembre de 2026', 0, 'https://www.elliberal.cat/2026/11/30/dimision-de-pedro-sanchez-discurso-integro-de-dimision-de-pedro-sanchez-illa-se-descarta-como-presidente-de-la-gestora/'],
+  yoli: ['Me siento muy orgullosa de lo que hemos hecho, pero soy consciente de que queda mucho por hacer.', 'Al renunciar a ser candidata. Carta, febrero de 2026', 0, 'https://www.elsaltodiario.com/politica/yolanda-diaz-anuncia-no-sera-candidata-proximas-elecciones-generales-tarea-pendiente-es-ganar-pais'],
+  ione: ['Pudimos va a estar ahí con la fuerza que nos ha dado la gente, humilde, pero con principios.', 'Al anunciar que deja el cargo. Diciembre de 2026', 0, 'https://www.vozpopuli.com/espana/politica/podemos-da-un-paso-mas-en-su-desintegracion-belarra-anuncia-su-retirada-y-una-asamblea-extraordinaria.html'],
+  tabernero: ['Cuando uno deja de ser útil tiene que saber retirarse.', 'Al dejar la política. Madrid, 4 de mayo de 2021', 0, 'https://www.cnnchile.com/mundo/pablo-iglesias-retiro-politica-espana/'],
+  mariscal: ['Vamos a resistir, estamos absolutamente preparados para hacer oposición…', 'Tras perder 19 escaños. Madrid, julio de 2023', 0, 'https://www.elindependiente.com/espana/2023/07/24/abascal-tras-perder-19-escanos-en-el-congreso-el-pp-ha-desmovilizado-a-la-alternativa/amp/'],
+  mariano: ['Yo no soy presidente porque ni me vendo ni vendo a los españoles.', 'Congreso, noviembre de 2023', 0, 'https://www.pp.es/storage/2023/11/23.11.15_titulares_feijoo_replica_investidura_sanchez.docx_.pdf'],
+  rojas: ['Ha sido un honor dejar una España mejor de la que encontré.', 'Al perder la moción de censura. Congreso, 1 de junio de 2018', 0, 'https://www.ultimahora.es/noticias/nacional/2018/06/01/1004057/despedida-rajoy-sido-honor-dejar-espana-mejor-encontre.html'],
+  canas: ['No vamos a claudicar.', 'Ceuta, noviembre de 2026', 0, 'https://www.democrata.es/politica/ayuso-ve-en-ceuta-el-reflejo-de-espana-y-llama-a-concentrar-el-voto-no-vamos-a-claudicar/']
+};

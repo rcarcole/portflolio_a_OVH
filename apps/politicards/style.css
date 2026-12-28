@@ -332,3 +332,11 @@ body:has(#modal:not([hidden])) #insp{z-index:50}[data-info]{cursor:help;user-sel
 @media(hover:hover){#hand .go,#b0 .go,#s0 .pw.go{cursor:grab}}#insp .pista{border:2px solid var(--gold);font-weight:700;margin-top:8px}
 #gira{position:fixed;inset:0;z-index:80;display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;background:var(--deep);color:var(--paper);touch-action:none}#gira h2{color:var(--gold);font-size:28px}#gira p{margin:0;font-weight:700;font-size:18px}
 @media(prefers-reduced-motion:no-preference){#gira svg{animation:gira 2.2s ease-in-out infinite}@keyframes gira{0%,25%{transform:rotate(90deg)}60%,100%{transform:none}}}
+/* ---- mecha del turno en línea ---- */
+#mecha{position:absolute;left:calc(14px + (100% - 90px)*var(--q,0));right:76px;bottom:-17px;height:7px;border-radius:4px;pointer-events:none;z-index:3;background:repeating-linear-gradient(60deg,#6b4a22 0 4px,#e2c48c 4px 9px);box-shadow:0 2px 3px #0008;transition:left .25s linear}
+#mecha i{position:absolute;left:-15px;top:-12px;width:31px;height:31px;border-radius:50%;background:radial-gradient(#fff 0 18%,#ffe14d 34%,#ff7a1c 56%,#ff7a1c00 72%);animation:chispa .12s infinite alternate}@keyframes chispa{to{transform:scale(1.35) rotate(40deg)}}
+.boom{position:absolute;width:170px;height:170px;margin:-85px;border-radius:50%;background:radial-gradient(#fff 0 14%,#ffe14d 32%,#ff7a1c 54%,#a5172a00 72%);animation:boom .5s ease-out forwards}@keyframes boom{from{transform:scale(.2)}60%{opacity:1}to{transform:scale(1.35);opacity:0}}
+.chis{position:absolute;width:9px;height:9px;border-radius:50%;background:#ffd23f;animation:chis .6s ease-out forwards}@keyframes chis{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+/* ---- en el móvil, el nombre del esbirro va debajo ---- */
+.nom{display:none}@media(max-width:560px){.sm .bd{height:calc(var(--u)*1.3 + 24px);padding-bottom:24px}.sm .mn .nom{display:block;position:absolute;z-index:1;left:50%;top:calc(100% + var(--u)*.11);width:calc(var(--u)*1.06);transform:translateX(-50%);color:#2a1408;font-size:11px;font-weight:700;line-height:1.05;letter-spacing:-.01em;text-align:center;text-shadow:0 0 3px #f0c48a,0 0 3px #f0c48a,0 0 5px #f0c48a;overflow-wrap:break-word;pointer-events:none}}
+.ld.vencido .im{filter:grayscale(1) brightness(.7);transition:filter 1.2s .8s}

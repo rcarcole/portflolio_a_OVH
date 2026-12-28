@@ -22,7 +22,7 @@ const RED = (() => {
     get hay() { return !!window.PC_SERVIDOR; }, get sala() { return llave?.sala; }, cierra,
     /* aqui: guardada en esta pestaña; si no, en este navegador */
     guardada: aqui => cajon(() => lee(sessionStorage)) || (aqui ? null : cajon(() => lee(localStorage))),
-    crea: (hero, deck, f) => empieza({ t: 'crea', hero, deck }, f), entra: (sala, hero, deck, f) => empieza({ t: 'entra', sala, hero, deck }, f),
+    crea: (nombre, hero, deck, f) => empieza({ t: 'crea', nombre, hero, deck }, f), entra: (nombre, sala, hero, deck, f) => empieza({ t: 'entra', nombre, sala, hero, deck }, f),
     vuelve(f) { const d = RED.guardada(); if (!d) return false; cierra(false); oye = f; llave = d; abre(); return true; },
     di(m) { if (w?.readyState !== 1) return false; w.send(JSON.stringify(m)); return true; }
   };
