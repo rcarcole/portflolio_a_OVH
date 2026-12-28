@@ -681,7 +681,8 @@ const gira = () => { const o = screen.orientation?.type, l = o ? o.startsWith('l
 for (const q of ['resize', 'orientationchange']) addEventListener(q, gira); screen.orientation?.addEventListener?.('change', gira); gira();
 
 /* ---------- diálogos ---------- */
-function dialog(t, html, btns) { modal.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-label="${t}"><h2>${t}</h2>${html}<div class="row">${btns.map((b, i) => `<button class="btn ${i ? 'alt' : ''}" data-b="${i}">${b[0]}</button>`).join('')}</div></div>`; modal.hidden = false; unspect(); btns.forEach((b, i) => { modal.querySelector(`[data-b="${i}"]`).onclick = b[1]; }); modal.querySelector('.btn').focus({ preventScroll: true }); }
+/* si alguno de los botones solo cierra, sale también una cruz que se queda arriba al bajar */
+function dialog(t, html, btns) { const x = btns.find(b => b[1] === close || b[0] === 'Listo'); modal.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-label="${t}">${x ? `<button class="bx" aria-label="Cerrar"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg></button>` : ''}<h2>${t}</h2>${html}<div class="row">${btns.map((b, i) => `<button class="btn ${i ? 'alt' : ''}" data-b="${i}">${b[0]}</button>`).join('')}</div></div>`; modal.hidden = false; modal.scrollTop = 0; unspect(); if (x) modal.querySelector('.bx').onclick = x[1]; btns.forEach((b, i) => { modal.querySelector(`[data-b="${i}"]`).onclick = b[1]; }); modal.querySelector('.btn').focus({ preventScroll: true }); }
 /* mano: mientras se elige la mano inicial, cerrar otra ventana (música, salir…) devuelve a ella */
 let mano = null;
 const hand0 = f => { mano = f; document.body.classList.toggle('mano', !!f); };
