@@ -120,7 +120,7 @@ Object.assign(SAYS, {
 /* contra un líder de derechas, siempre esta */
 const SIEMPRE = { rufete: ['No participamos de burbujas mediáticas de la ultraderecha.', 'A un periodista de 7NN. Congreso, noviembre de 2021', 0, 'https://www.vozpopuli.com/espana/izquierda-nacionalistas-vetar-preguntas-prensa.html'] };
 /* cuando Rufete va a caer: pregunta el mazo rival, contesta él */
-const UDEF = ['¿De quién?', '¡De la UDEF!', 'A Federico Trillo. Congreso, 2018', 'https://www.elconfidencialdigital.com/articulo/el-chau-chau/cientos-videos-jovenes-imitando-discusion-rufian-trillo-udef/20250818050000976538.html'];
+const UDEF = ['¿¡De quién!?', '¡De la UDEF!', 'A Federico Trillo. Congreso, 2018', 'https://www.elconfidencialdigital.com/articulo/el-chau-chau/cientos-videos-jovenes-imitando-discusion-rufian-trillo-udef/20250818050000976538.html'];
 /* esta la dice siempre, contra quien sea */
 const FIJA = { simon: SAYS.simon.find(x => x[0].startsWith('España no va a tener')) };
 const LEMAS = ['Sola, borracha, quiero llegar a casa', 'Tranquila, hermana, aquí está tu manada', 'Nosotras parimos, nosotras decidimos', 'Con ropa o sin ropa, mi cuerpo no se toca', '¡Que viva la lucha de las mujeres!', 'No es no, lo demás es violación'].map(t => [t]);

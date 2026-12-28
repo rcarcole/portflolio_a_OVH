@@ -345,3 +345,13 @@ body:has(#modal:not([hidden])) #insp{z-index:50}[data-info]{cursor:help;user-sel
 @media(max-aspect-ratio:1/1) and (max-height:720px){.hf.b.on .pt{bottom:57vh}}
 /* cruz para cerrar, siempre a la vista */
 .bx{position:sticky;top:6px;float:right;z-index:4;width:44px;height:44px;margin:-6px -6px 4px 10px;padding:0;display:grid;place-items:center;border:3px solid var(--gold);border-radius:50%;background:var(--red);cursor:pointer}.box:has(.bx)[data-s]::after{right:auto;left:-10px;top:-14px}
+/* historial a la vista en el móvil: las últimas jugadas, en fila arriba a la izquierda */
+@media(max-width:999px){.strip{display:flex;flex-direction:row;align-items:center;left:6px;top:5px;transform:none;width:auto;gap:4px;z-index:8}.strip [data-l]{display:none}.strip .more{width:auto;height:36px;padding:0 9px;order:-1;border-radius:10px}}
+@media(max-width:560px){.strip [data-l]{display:block;touch-action:none}.strip [data-l],.strip button:first-child{width:40px;height:36px;border-width:3px}.strip [data-l]:nth-child(n+6){display:none}.strip .mk{width:15px;height:15px}.strip .lw{width:22px;height:22px}}
+@media(max-width:350px){.strip [data-l]:nth-child(n+5){display:none}}
+@media(max-width:560px){#insp.hpop{flex-direction:column;max-width:calc(100vw - 16px)}#insp.hpop .card{min-height:0}}
+@media(max-width:560px){.hist h3{display:block}.hist h3 small{float:right;margin:4px 0 0 8px;white-space:nowrap}}
+@media(min-width:561px){.hist h3 small{order:1}}
+/* bocadillo a gritos */
+.bub.grito{z-index:3;max-width:none;white-space:nowrap;font:400 clamp(24px,7vw,46px)/1 var(--t);color:#c0152b;background:#ffe14d;border:5px solid #c0152b;border-radius:22px;padding:14px 20px;box-shadow:0 7px 0 #0005;transform-origin:var(--px,50%) 100%}.bub.grito.low{transform-origin:var(--px,50%) 0}.bub.grito::after{bottom:-19px;border-width:15px;border-top-color:#c0152b;border-bottom:0}.bub.grito.low::after{top:-19px;bottom:auto;border:15px solid transparent;border-bottom-color:#c0152b;border-top:0}
+@media(max-width:560px){.bub.grito{padding:12px 15px;margin-left:-14px}}

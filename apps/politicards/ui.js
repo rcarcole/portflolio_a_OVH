@@ -311,7 +311,7 @@ modal.addEventListener('scroll', () => { noHold(); unspect(); }, true);
 function played(x, b) {
   unspect(); const c = x.k !== 'law' && C[x.id]; insp.classList.remove('mini'); insp.classList.add('hpop');
   insp.innerHTML = `${c ? cardH(x.id, { big: 1 }) : ''}<div class="hcol"><div class="hbox ${pcol(x.p)}"><h3>${who(x.p)}</h3>${entry(x)}</div>${c ? gloss(c.x) : ''}</div>`; insp.hidden = false;
-  const r = b.getBoundingClientRect(); insp.style.left = r.right + 12 + 'px'; insp.style.top = Math.max(6, Math.min(innerHeight - insp.offsetHeight - 6, r.top - 20)) + 'px';
+  const r = b.getBoundingClientRect(); if (innerWidth < 1000) { insp.style.left = '8px'; insp.style.top = r.bottom + 8 + 'px'; return; } insp.style.left = r.right + 12 + 'px'; insp.style.top = Math.max(6, Math.min(innerHeight - insp.offsetHeight - 6, r.top - 20)) + 'px';
 }
 function strip() {
   const el = $('#strip'); if (!el) return; const A = M.log || [], z = cur?.last ? A.lastIndexOf(cur.last) + 1 : A.length, L = A.slice(0, z || A.length).filter(x => x.fx && x.k !== 'turn').slice(-7).reverse();
@@ -324,7 +324,7 @@ function strip() {
 }
 function history_() {
   if (!modal.hidden) return; const G = []; for (const x of (M.log || []).filter(x => x.fx)) { if (x.k === 'turn' || !G.length || (x.k === 'law' && G.at(-1).p !== 2)) G.push({ r: x.r, p: x.k === 'law' ? 2 : x.p, by: x.p, l: [] }); if (x.k !== 'turn' || busyTurn(x)) G.at(-1).l.push(x); }
-  dialog('Historial', `<p>Señala o toca cualquier carta para ver qué hace. Lo último, arriba.</p><div class="hist" tabindex="0">${G.reverse().map(g => `<section class="${g.p === 2 ? 'nw' : pcol(g.p)}"><h3>${g.p === 2 ? `${who(g.by) === 'Tú' ? 'Tú apruebas' : HERO[S.p[g.by].hero].n + ' aprueba'} una ley` : who(g.p) === 'Tú' ? 'Tu turno' : `Turno de ${HERO[S.p[g.p].hero].n}`} <small>Ronda ${g.r}</small></h3>${g.l.length ? [...g.l].reverse().map(entry).join('') : '<p>Sin jugadas.</p>'}</section>`).join('') || '<p>Todavía no ha pasado nada.</p>'}</div>`, [['Volver a la partida', close]]);
+  dialog('Historial', `<p>Señala o toca cualquier carta para ver qué hace. Lo último, arriba.</p><div class="hist" tabindex="0">${G.reverse().map(g => `<section class="${g.p === 2 ? 'nw' : pcol(g.p)}"><h3><small>Ronda ${g.r}</small> ${g.p === 2 ? `${who(g.by) === 'Tú' ? 'Tú apruebas' : HERO[S.p[g.by].hero].n + ' aprueba'} una ley` : who(g.p) === 'Tú' ? 'Tu turno' : `Turno de ${HERO[S.p[g.p].hero].n}`}</h3>${g.l.length ? [...g.l].reverse().map(entry).join('') : '<p>Sin jugadas.</p>'}</section>`).join('') || '<p>Todavía no ha pasado nada.</p>'}</div>`, [['Volver a la partida', close]]);
 }
 
 /* ---------- carrusel de frases: primero las que van con el rival o con quien hay en la mesa, y sin repetir hasta agotarlas ---------- */
@@ -364,7 +364,14 @@ const near = (p, id) => $(p === view ? '#b0' : '#b1')?.querySelector(`[data-insp
 function lema(p, r, x) { const j = near(1 - p, 'jinete'); bubble(r, x || fresh('lema', LEMAS)); if (!j) return; const q = fresh('pique', PIQUES); say1(j.id, q[0], 1500); say1(r, q[1], 3300); }
 function jinete(p, r) { const o = near(1 - p, 'pancarta'); if (!o) return bubble(r, ['¡Por España!']); const q = fresh('pique', PIQUES); bubble(r, [q[0]]); say1(o.id, q[1], 1500); }
 /* antes de caer, el mazo rival le pregunta a Rufete */
-async function udef(m) { const p = m.parentNode.id === 'b0' ? 1 - view : view, d = $('#dk' + p), id = run; bubble(d?.getBoundingClientRect().width ? 'dk' + p : 'h' + p, [UDEF[0]]); await wait(1100); if (id !== run || !$('#game')) return; bubble(m.id, [UDEF[1], UDEF[2]]); sfx.talk(C.rufete.n); await wait(1300); }
+const GRITO = [.3, 1.22, .9, 1.25, .94, 1.2, .95, 1.14, .98, 1.06, 1];
+/* un bocadillo que grita: letras grandes, crece y encoge deprisa y la mesa tiembla */
+function grita(r, t) {
+  bubble(r, [t], 'grito'); const e = habla.lastElementChild; if (!e?.classList.contains('grito')) return;
+  if (!calm.matches) e.animate(GRITO.map((s, i) => ({ scale: s, rotate: `${i === GRITO.length - 1 ? 0 : (i % 2 ? -1 : 1) * 3}deg` })), { duration: 1000, easing: 'ease-out' });
+  quake(6); for (const [i, f] of [150, 290, 230].entries()) tone(f, .2, 'sawtooth', .09, i * .13, f * 1.35); noise(.25, .1, 1400);
+}
+async function udef(m) { const p = m.parentNode.id === 'b0' ? 1 - view : view, d = $('#dk' + p), id = run; grita(d?.getBoundingClientRect().width ? 'dk' + p : 'h' + p, UDEF[0]); await wait(1600); if (id !== run || !$('#game')) return; bubble(m.id, [UDEF[1], UDEF[2]]); sfx.talk(C.rufete.n); await wait(1300); }
 const chant = (u, p, id) => id === 'pancarta' ? lema(p, u) : id === 'jinete' && jinete(p, u);
 const chantAll = (p, id, ms) => { const n = run; setTimeout(() => { const e = n === run && $('#game') && near(p, id); if (e) chant(e.id, p, id); }, set.fast ? ms * .6 : ms); };
 
