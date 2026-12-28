@@ -62,6 +62,8 @@ const MUS = (() => {
       ['sqb', 'G2:4 D3:4|Bb2:2 A2:2 Ab2:2 G2:2|A2:1 D3:1 -:2 G2:4']],
       p: [[0, 'kick', .6], [8, 'kick', .5], [16, 'snare', .4], [17, 'snare', .5], [20, 'kick', 1], [20, 'cym', .35]] }
   };
+  /* redoble del telón: crece durante 2,5 s y acaba en el golpe de platillo (paso 25, a 0,1 s por paso) */
+  J.redoble = { bpm: 150, L: 32, v: 1, m: [], p: [...Array.from({ length: 50 }, (_, i) => [i / 2, 'snare', .24 + .8 * (i / 49) ** 1.4 + (i % 4 ? 0 : .12)]), [0, 'kick', .7], [8, 'kick', .5], [16, 'kick', .65], [20, 'kick', .75], [23, 'kick', .85], [25, 'kick', 1.2], [25, 'snare', 1], [25, 'cym', 1]] };
   const jev = j => [...j.m.flatMap(([i, s]) => mel(s, 0, j.L).map(([x, n, d]) => [x, i, n, d * .92, i === 'chip' ? .9 : 1])), ...j.p.map(([x, i, v]) => [x, i, 0, 1, v])];
   function build(t) {
     if (t.ev) return t; const cs = t.ch.split(' ').map(chord), ev = []; cs.forEach((c, b) => t.back(c, b, (s, i, n, d, v = .7) => ev.push([b * t.L + s, i, n, d, v])));

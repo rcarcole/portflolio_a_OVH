@@ -42,8 +42,8 @@ if (!set.mgv) { if (String(set.mg) === 'tertulia') set.mg = 'recuento'; set.mgv 
 /* mm y mg son listas: con varias marcadas suena una al azar cada vez que se entra, sin repetir la anterior */
 for (const k of ['mm', 'mg']) set[k] = [].concat(set[k] || []).filter(i => MUS.T[i] && !MUS.T[i].hide);
 const now = {}, roll = k => { const L = set[k], P = L.length > 1 ? L.filter(i => i !== set.last?.[k]) : L; now[k] = P.length ? pick(P) : ''; if (now[k]) { set.last = { ...set.last, [k]: now[k] }; save('set', set); } };
-let scene = 'menu'; const mvol = () => (set.mv / 100) ** 1.5 * .9;
-const music = (s = scene, fresh) => { const k = s === 'game' ? 'mg' : 'mm'; if (s !== 'jura' && (fresh || s !== scene || !set[k].includes(now[k]))) roll(k); scene = s; if (s === 'fin' || set.mute || !set.mv || document.hidden) return MUS.stop(); const id = s === 'jura' ? 'jura' : now[k]; if (!id) return MUS.stop(); if (!ac || ac.state !== 'running') return; MUS.volume(mvol()); MUS.start(id, ac); };
+let scene = 'menu', telon = null; const mvol = () => (set.mv / 100) ** 1.5 * .9;
+const music = (s = scene, fresh) => { const k = s === 'game' ? 'mg' : 'mm'; if (s !== 'jura' && (fresh || s !== scene || !set[k].includes(now[k]))) roll(k); scene = s; if (telon) return; if (s === 'fin' || set.mute || !set.mv || document.hidden) return MUS.stop(); const id = s === 'jura' ? 'jura' : now[k]; if (!id) return MUS.stop(); if (!ac || ac.state !== 'running') return; MUS.volume(mvol()); MUS.start(id, ac); };
 const wake = () => { if (!set.mute && audio()) (ac.state === 'running' ? Promise.resolve() : ac.resume()).then(() => { if (!MUS.cur) music(); }).catch(() => { }); };
 ['pointerup', 'keydown'].forEach(e => addEventListener(e, wake)); document.addEventListener('visibilitychange', () => document.hidden ? MUS.stop() : music());
 const ALLM = Object.keys(MUS.T).filter(i => !MUS.T[i].hide);
@@ -923,6 +923,22 @@ document.addEventListener('contextmenu', e => { if (e.target.closest('#game')) e
 /* gancho mínimo para pruebas y recarga en caliente */
 window.PC = { get S() { return S; }, get busy() { return !!(busy || playing()); }, get free() { return !!myTurn(); }, get view() { return view; }, think, doAct, set, render };
 window.claude?.hot?.snapshot?.(() => ({ m: M && S && !S.over ? { M, S: snap(S), view } : null }));
-const boot = d => { menu(); if (d?.m) return resume(d.m); if (!RED.hay) return; const q = new URLSearchParams(location.search).get('sala'); if (q) { history.replaceState(null, '', location.pathname); const g = RED.guardada(true); if (g?.sala !== q.toUpperCase()) return unirse(q); } if (RED.guardada(true)) vuelta(); };
+/* telón de entrada: el navegador no deja sonar nada hasta que se toca la página, así que ese toque sube el telón. Redoble mientras sube y, al acabar, la música */
+function subeTelon() {
+  const T = telon = document.createElement('div'); T.id = 'telon'; T.innerHTML = '<div class="tt"><h1>PolitiCards</h1><p>El guiñol de la política española</p><button class="btn big">Pulsa para empezar</button></div>'; document.body.append(T); app.inert = true; T.querySelector('button').focus({ preventScroll: true });
+  let sube = null, t0 = 0;
+  const fin = golpe => { if (telon !== T) return; telon = null; removeEventListener('keydown', tecla); app.inert = false; T.remove(); setTimeout(() => music(), golpe ? 300 : 0); };
+  const toca = async () => {
+    if (t0) { if (sube && performance.now() - t0 > 400) { sube.cancel(); fin(false); } return; }
+    t0 = performance.now(); T.classList.add('ya'); const a = audio(); if (a && a.state !== 'running') await Promise.race([a.resume().catch(() => { }), wait(300)]);
+    if (a?.state === 'running') MUS.once('redoble', a, Math.max(mvol(), .32));
+    sube = T.animate(calm.matches ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: 'none' }, { transform: 'translateY(1.2%)', offset: .07 }, { transform: 'translateY(-104%)' }], { duration: 2720, easing: calm.matches ? 'linear' : 'cubic-bezier(.45,.05,.6,1)', fill: 'forwards' });
+    sube.finished.then(() => fin(true), () => { });
+  };
+  const tecla = e => { if (e.repeat || ['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key) || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); toca(); };
+  T.onclick = toca; addEventListener('keydown', tecla);
+}
+/* sin telón (invitación o partida a medias), la música se intenta nada más cargar; si el navegador no deja, wake() la arranca con el primer toque o tecla */
+const boot = d => { if (!d?.m && !(RED.hay && (new URLSearchParams(location.search).get('sala') || RED.guardada(true)))) subeTelon(); menu(); if (!telon) wake(); if (d?.m) return resume(d.m); if (!RED.hay) return; const q = new URLSearchParams(location.search).get('sala'); if (q) { history.replaceState(null, '', location.pathname); const g = RED.guardada(true); if (g?.sala !== q.toUpperCase()) return unirse(q); } if (RED.guardada(true)) vuelta(); };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 }
