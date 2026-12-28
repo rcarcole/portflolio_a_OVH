@@ -133,7 +133,7 @@ const PIQUES = [
   ['Tanta igualdad hasta que hay que pagar la cuenta', '¿La cuenta? Cobrando lo mismo, a medias']
 ];
 /* lo último que dicen algunos justo antes de caer */
-const ADIOS = { funcionario: ['Pida cita online, me voy a desayunar.'], fokas: ['¡¡¡Eres un fr4c4sado y un mierd4s!!! ¡¡¡Eres el perfecto ejemplo de todo lo que yo hablaba!!! ¡¡¡Eres una p7t4 bas7r4!!!', 'A uno de su chat. Clip viral de Twitch', 0, 'https://www.tiktok.com/discover/xokas-eres-el-ejemplo-perfecto'] };
+const ADIOS = { funcionario: ['Pida cita online, me voy a desayunar.'], fokas: ['¡¡¡Eres un fracasado y un mierd4s!!! ¡¡¡Eres el perfecto ejemplo de todo lo que yo hablaba!!! ¡¡¡Eres una p7t4 basura!!!', 'A uno de su chat. Clip viral de Twitch', 0, 'https://www.tiktok.com/discover/xokas-eres-el-ejemplo-perfecto'] };
 
 /* lo que dice cada líder al perder la partida: [texto, fecha y lugar, 0, enlace] */
 const DESPEDIDA = {

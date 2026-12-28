@@ -324,12 +324,14 @@ function strip() {
   el.querySelectorAll('[data-l]').forEach(b => { const x = L[+b.dataset.l]; let hold = 0, held = false; const off = () => { clearTimeout(hold); unspect(); };
     b.onpointerenter = e => { if (e.pointerType === 'mouse') played(x, b); }; b.onpointerleave = b.onpointercancel = off;
     b.onpointerdown = e => { held = false; if (e.pointerType !== 'mouse') hold = setTimeout(() => { held = true; played(x, b); }, HOLD); };
-    b.onclick = () => { if (held || performance.now() - soltada < 400) held = false; else history_(); }; });
+    b.onclick = () => { if (held || performance.now() - soltada < 400) held = false; else history_(x); }; });
   const m = el.querySelector('.more'); if (m) m.onclick = history_;
 }
-function history_() {
+/* con una jugada, se abre justo en ella y la deja marcada; sin ella, en lo último */
+function history_(ver) {
   if (!modal.hidden) return; const G = []; for (const x of (M.log || []).filter(x => x.fx)) { if (x.k === 'turn' || !G.length || (x.k === 'law' && G.at(-1).p !== 2)) G.push({ r: x.r, p: x.k === 'law' ? 2 : x.p, by: x.p, l: [] }); if (x.k !== 'turn' || busyTurn(x)) G.at(-1).l.push(x); }
-  dialog('Historial', `<p>Señala o toca cualquier carta para ver qué hace. Lo último, arriba.</p><div class="hist" tabindex="0">${G.reverse().map(g => `<section class="${g.p === 2 ? 'nw' : pcol(g.p)}"><h3><small>Ronda ${g.r}</small> ${g.p === 2 ? `${who(g.by) === 'Tú' ? 'Tú apruebas' : HERO[S.p[g.by].hero].n + ' aprueba'} una ley` : who(g.p) === 'Tú' ? 'Tu turno' : `Turno de ${HERO[S.p[g.p].hero].n}`}</h3>${g.l.length ? [...g.l].reverse().map(entry).join('') : '<p>Sin jugadas.</p>'}</section>`).join('') || '<p>Todavía no ha pasado nada.</p>'}</div>`, [['Volver a la partida', close]]);
+  dialog('Historial', `<p>Señala o toca cualquier carta para ver qué hace. Lo último, arriba.</p><div class="hist" tabindex="0">${G.reverse().map(g => `<section class="${g.p === 2 ? 'nw' : pcol(g.p)}"><h3><small>Ronda ${g.r}</small> ${g.p === 2 ? `${who(g.by) === 'Tú' ? 'Tú apruebas' : HERO[S.p[g.by].hero].n + ' aprueba'} una ley` : who(g.p) === 'Tú' ? 'Tu turno' : `Turno de ${HERO[S.p[g.p].hero].n}`}</h3>${g.l.length ? [...g.l].reverse().map(x => `<div class="hj ${x === ver ? 'ver' : ''}">${entry(x)}</div>`).join('') : '<p>Sin jugadas.</p>'}</section>`).join('') || '<p>Todavía no ha pasado nada.</p>'}</div>`, [['Volver a la partida', close]]);
+  const h = modal.querySelector('.hist'), v = h.querySelector('.ver'); if (v) { const a = h.getBoundingClientRect(), b = v.getBoundingClientRect(); h.scrollTop += b.top - a.top - Math.max(8, (a.height - b.height) / 2); }
 }
 
 /* ---------- carrusel de frases: primero las que van con el rival o con quien hay en la mesa, y sin repetir hasta agotarlas ---------- */
