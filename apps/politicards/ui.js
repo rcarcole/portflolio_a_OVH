@@ -915,7 +915,7 @@ setInterval(() => { const s = M?.net && M.fin && S && !S.over ? Math.max(0, Math
 /* en línea se pide un nombre o mote, nada más */
 const mote = () => load('nombre', '');
 function pideNombre(sigue, vuelve = menu) {
-  leave(); app.innerHTML = `<div class="page"><header><h2>¿Cómo te llamas?</h2><button class="btn alt" id="bk">Volver</button></header><div class="mjs"><section><h3>Tu nombre o mote</h3><form id="nf"><input id="ni" maxlength="20" autocomplete="nickname" aria-label="Tu nombre o mote" aria-describedby="nx"><button class="btn">Seguir</button></form><p id="nx">Quien ha hecho el juego verá este nombre, cuántas partidas en línea juegas, cuánto rato y la última vez que entraste. Pídele que lo borre cuando quieras.</p></section></div></div>`;
+  leave(); app.innerHTML = `<div class="page"><header><h2>¿Cómo te llamas?</h2><button class="btn alt" id="bk">Volver</button></header><div class="mjs"><section><h3>Tu nombre o mote</h3><form id="nf"><input id="ni" maxlength="20" autocomplete="nickname" aria-label="Tu nombre o mote" aria-describedby="nx"><button class="btn">Seguir</button></form></section></div></div>`;
   const i = $('#ni'); i.value = mote(); i.focus(); $('#bk').onclick = vuelve; $('#nf').onsubmit = e => { e.preventDefault(); const n = i.value.replace(/\s+/g, ' ').trim(); if (!n) return i.focus(); save('nombre', n); sigue(); };
 }
 function multi() {
