@@ -193,9 +193,9 @@ function shell() {
   go('#th', history_); go('#tn', musicDlg);
   $('#tm').onclick = () => { set.mute = !set.mute; save('set', set); lab('#tm', set.mute ? 'mute' : 'snd', set.mute ? 'Sonido: no' : 'Sonido: sí'); set.mute ? MUS.stop() : wake(); };
   $('#tf').onclick = () => { set.fast = !set.fast; save('set', set); lab('#tf', 'ff', set.fast ? 'Rápido: sí' : 'Rápido: no'); };
-  const again = () => start(M.a, M.b, M);
+  const again = () => start(M.a, M.b, M); if (M.net) $('#tr').hidden = true;
   go('#tr', () => dialog('¿Revancha?', `<p>Esta partida se pierde y empieza otra: ${HERO[M.a.hero].n} contra ${HERO[M.b.hero].n}, con los mismos mazos.</p>`, [['Empezar otra', again], ['Seguir con esta', close]]));
-  go('#tx', () => dialog('¿Abandonas el hemiciclo?', `<p>${mano ? 'La partida aún no ha empezado, así que no se guarda.' : 'Si sales, la partida queda guardada y podrás seguir desde la portada.'}${M.camp || mano ? '' : ' Si pides la revancha, esta se pierde y empiezas otra con los mismos líderes.'}</p>`, [['Salir', menu], ...(M.camp || !M.a ? [] : [['Revancha', again]]), ['Seguir jugando', close]]));
+  go('#tx', () => dialog('¿Abandonas el hemiciclo?', `<p>${M.net ? 'Si sales, pierdes la partida en línea.' : mano ? 'La partida aún no ha empezado, así que no se guarda.' : 'Si sales, la partida queda guardada y podrás seguir desde la portada.'}${M.net || M.camp || mano ? '' : ' Si pides la revancha, esta se pierde y empiezas otra con los mismos líderes.'}</p>`, [['Salir', menu], ...(M.net || M.camp || !M.a ? [] : [['Revancha', again]]), ['Seguir jugando', close]]));
   $('#poll').onclick = congress; $('#news').onclick = () => S.news ? dialog(NEWS[S.news].n, `<p><b>${NEWS[S.news].x}</b> Vale para los dos hasta la votación de la ronda ${nextVote(S.round)}.</p>${NEWS[S.news].r ? `<p>En la vida real: ${NEWS[S.news].r}</p>` : ''}`, [['Vale', close]]) : congress();
   layout();
 }
@@ -213,8 +213,8 @@ function minion(st, m, p) {
 }
 function hand(st) {
   const el = $('#hand'); if (!el) return; const P = st.p[view], n = P.hand.length, u = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hw'));
-  const hide = M.hot && S.act !== view, ov = n > 1 ? Math.min(u * .1, (el.clientWidth - 26 - u) / (n - 1) - u) : 0; el.style.setProperty('--ov', ov + 'px');
-  el.innerHTML = hide ? '' : P.hand.map((h, i) => `<button class="hc ${myTurn() && canPlay(st, view, h) ? 'go' : ''}" data-h="${h.u}" data-insp="${h.id}" style="transform:rotate(${(i - (n - 1) / 2) * 2}deg) translateY(${Math.abs(i - (n - 1) / 2) * 3}px)" aria-label="${C[h.id].n}, cuesta ${cost(st, view, h)}">${cardH(h.id, { co: cost(st, view, h) })}</button>`).join('');
+  const ov = n > 1 ? Math.min(u * .1, (el.clientWidth - 26 - u) / (n - 1) - u) : 0; el.style.setProperty('--ov', ov + 'px');
+  el.innerHTML = P.hand.map((h, i) => `<button class="hc ${myTurn() && canPlay(st, view, h) ? 'go' : ''}" data-h="${h.u}" data-insp="${h.id}" style="transform:rotate(${(i - (n - 1) / 2) * 2}deg) translateY(${Math.abs(i - (n - 1) / 2) * 3}px)" aria-label="${C[h.id].n}, cuesta ${cost(st, view, h)}">${cardH(h.id, { co: cost(st, view, h) })}</button>`).join('');
 }
 let shown = null;
 function render(st = S) {
@@ -248,7 +248,7 @@ function mark() {
 }
 
 /* ---------- historial: quién actúa, sobre quién y qué le pasa a cada uno ---------- */
-const who = p => M.hot ? HERO[S.p[p].hero].n : p === 0 ? 'Tú' : 'Rival';
+const who = p => p === 0 ? 'Tú' : 'Rival';
 function record(evs, p0) {
   if (M.log?.some(x => !x.fx)) M.log = []; const L = M.log ??= [], N = M.names ??= {}, note = s => s.p.forEach((P, i) => P.board.forEach(m => { N[m.u] = [m.id, i]; }));
   let cur = null, act = p0; const add = (k, id, p = act, src = null) => { cur = { r: evs.rd || S.round, p, k, id, src, fx: [], dr: [], nt: [] }; L.push(cur); };
@@ -276,8 +276,8 @@ function record(evs, p0) {
   if (L.length > 240) L.splice(0, L.length - 240);
 }
 /* ejecuta una acción, la anota y devuelve los sucesos para animarlos */
-function step(fn) { const p = S.act, rd = S.round, ids = {}; M.names ??= {}; S.p.forEach((P, i) => P.board.forEach(m => { ids[m.u] = m.id; M.names[m.u] = [m.id, i]; })); S.live = 1; S.ev = []; fn(); const e = S.ev; S.ev = []; e.ids = ids; e.rd = rd; record(e, p); e.last = M.log.at(-1); if (M.hot) M.dr = e.filter(x => x.t === 'draw' && x.p === S.act); return e; }
-const pcol = p => p === (M.hot ? view : 0) ? 'me' : 'op';
+function step(fn) { const p = S.act, rd = S.round, ids = {}; M.names ??= {}; S.p.forEach((P, i) => P.board.forEach(m => { ids[m.u] = m.id; M.names[m.u] = [m.id, i]; })); S.live = 1; S.ev = []; fn(); const e = S.ev; S.ev = []; e.ids = ids; e.rd = rd; record(e, p); e.last = M.log.at(-1); return e; }
+const pcol = p => p === 0 ? 'me' : 'op';
 const HI = { sc: 'M12 3l10 18H2zM12 10v5M12 18v.5', eff: 'M12 3v9l6 3M12 21a9 9 0 1 1 9-9', atk: 'M5 5l13 13M18 5L5 18M3 15l5 5M20 15l-5 5', skull: 'M6 16q-3-3-3-7 0-7 9-7t9 7q0 4-3 7v5H6zM8.5 10.5v1M15.5 10.5v1M10 21v-3M14 21v-3', play: 'M7 3h10v18H7zM10 7h4', pow: 'M13 2L5 14h6l-1 8 9-13h-6z', turn: 'M12 3v9l6 3M12 21a9 9 0 1 1 9-9', law: 'M4 20h16M6 16h12L12 4z' };
 const hic = (k, c = '') => `<svg class="hic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${HI[k] || HI.turn}"/></svg>`;
 /* una ficha del historial: retrato, golpe o cura encima, calavera si cae y etiquetas de estado */
@@ -285,14 +285,14 @@ const tile = (id, f, cap) => `<figure class="ht2 ${f?.dead ? 'dd' : ''}" data-in
 const VERB = { play: 'juega', atk: 'ataca', pow: 'usa su poder', turn: 'empieza turno', end: 'fin de turno', law: 'aprueba una ley' };
 function entry(x) {
   if (x.k === 'law') return `<div class="hrow"><div class="hlaw"><b>${NEWS[x.id].n}</b>${NEWS[x.id].x}</div></div>`;
-  const me = x.src && x.fx.find(f => f.r === x.src), T = x.fx.filter(f => f !== me), dr = x.dr.filter(d => !d[2]).map(([p, id]) => { const own = !M.hot && p === 0; return `<figure class="ht2" ${own ? `data-info="${id}" tabindex="0"` : ''}><div class="hi2">${own ? art(id) : '<span class="back"></span>'}</div><figcaption>${own ? nm(id) : 'Carta'}<em>${own ? 'Recibes' : `${who(p)} recibe`}</em></figcaption></figure>`; }).join('');
+  const me = x.src && x.fx.find(f => f.r === x.src), T = x.fx.filter(f => f !== me), dr = x.dr.filter(d => !d[2]).map(([p, id]) => { const own = p === 0; return `<figure class="ht2" ${own ? `data-info="${id}" tabindex="0"` : ''}><div class="hi2">${own ? art(id) : '<span class="back"></span>'}</div><figcaption>${own ? nm(id) : 'Carta'}<em>${own ? 'Recibes' : `${who(p)} recibe`}</em></figcaption></figure>`; }).join('');
   const bare = x.k === 'turn' || x.k === 'end', subs = (x.sub || []).filter(s => busyTurn(s)).map(s => `<div class="hsub">${entry(s)}</div>`).join('');
   if (bare && !busyTurn({ ...x, sub: null })) return `<div class="hrow"><div class="hk">${hic('turn')}<span>${x.k === 'turn' ? 'Inicio de turno' : 'Fin de turno'}</span></div></div>${subs}`;
   const say = x.k === 'syn' ? SYN[x.id].slice(1).join(' ') : x.k === 'pow' ? HERO[x.id].px : ['play', 'sc', 'eff'].includes(x.k) ? C[x.id].x : '';
   if (x.k === 'syn') return `<div class="hrow"><div class="hk wide">${hic('pow')}<span>${SYN[x.id][0]}</span></div><div class="htg">${T.filter(f => f.n).map(f => tile(f.id, { ...f, x: [] })).join('')}</div></div><p class="htx">${bold(say)}</p>`;
   return `<div class="hrow">${bare ? `<div class="hk">${hic('turn')}<span>${x.k === 'turn' ? 'Inicio de turno' : 'Fin de turno'}</span></div>` : tile(x.id, me)}${bare ? '' : `<div class="hk">${hic(x.k)}<span>${x.k === 'pow' ? HERO[x.id].pn : { play: T.length || dr ? 'Juega' : 'Entra en juego', atk: 'Ataca', sc: 'Último escándalo', eff: 'Fin de turno' }[x.k]}</span></div>`}<div class="htg">${T.map(f => tile(f.id, f)).join('')}${dr}</div></div>${say ? `<p class="htx">${bold(say)}</p>` : ''}${notes(x).length ? `<p class="hnt">${notes(x).join('. ')}.</p>` : ''}${subs}`;
 }
-const notes = x => [...(x.rb || []).map((n, p) => n ? `${!M.hot && p === 0 ? 'Robas' : who(p) + ' roba'} ${n} carta${n > 1 ? 's' : ''}` : '').filter(Boolean), ...x.nt];
+const notes = x => [...(x.rb || []).map((n, p) => n ? `${p === 0 ? 'Robas' : who(p) + ' roba'} ${n} carta${n > 1 ? 's' : ''}` : '').filter(Boolean), ...x.nt];
 const busyTurn = x => x.fx.length || x.dr.some(d => !d[2]) || x.rb || x.nt.length || (x.sub || []).some(busyTurn);
 const anyDead = x => x.fx.some(f => f.dead) || (x.sub || []).some(anyDead);
 /* ficha de cualquier carta del historial: al pasar el ratón, al tocarla o con el teclado */
@@ -539,17 +539,17 @@ async function playEv(evs) {
     else if (e.t === 'fx') { const m = mid(e.r); if (m) pop('fl x', e.x, Math.max(80, Math.min(innerWidth - 80, m[0])), m[1] - 14, 1100); await wait(230); }
     else if (e.t === 'atk') { const a = $('#m' + e.u); if (a) chant('m' + e.u, a.parentNode.id === 'b0' ? view : 1 - view, a.dataset.insp); back = await strike(e); }
     else if (e.t === 'die') { const m = $('#m' + e.u); if (m?.dataset.insp === 'rufete' && !cusd('rufete')) { await udef(m); if (id !== run || !$('#game')) return; } const ad = m && !cusd(m.dataset.insp) && ADIOS[m.dataset.insp]; if (ad) { bubble(m.id, [ad[0]]); sfx.talk(C[m.dataset.insp].n); m.classList.add('shake'); await wait(1500); if (id !== run || !$('#game')) return; } m && apunta('m' + e.u); m?.classList.add('dead'); sfx.die(); }
-    else if (e.t === 'cast') { sfx.card(); if (e.id === 'reconquista') chantAll(e.p, 'jinete', 1900); if (e.id === 'mani') chantAll(e.p, 'pancarta', 1900); if (e.id === 'marea') setTimeout(() => { const x = $('#game') && near(e.p, 'pancarta'); if (x) bubble(x.id, LEMA0); }, set.fast ? 1100 : 1900); if (e.id === 'jarabe') reply('jarabe'); if (e.id === 'hemeroteca') setTimeout(() => $('#game') && bubble('h' + e.p, fresh('arch', ARCH)), 700); if (e.p !== view || M.hot) { pop('show', cardH(e.id, { big: 1 }), innerWidth / 2, innerHeight * .44, set.fast ? 700 : 1300, '--d:' + (set.fast ? .7 : 1.3) + 's'); $('#say').textContent = 'El rival juega ' + C[e.id].n; await wait(1150); } if (e.sp) sfx.gavel(); }
+    else if (e.t === 'cast') { sfx.card(); if (e.id === 'reconquista') chantAll(e.p, 'jinete', 1900); if (e.id === 'mani') chantAll(e.p, 'pancarta', 1900); if (e.id === 'marea') setTimeout(() => { const x = $('#game') && near(e.p, 'pancarta'); if (x) bubble(x.id, LEMA0); }, set.fast ? 1100 : 1900); if (e.id === 'jarabe') reply('jarabe'); if (e.id === 'hemeroteca') setTimeout(() => $('#game') && bubble('h' + e.p, fresh('arch', ARCH)), 700); if (e.p !== view) { pop('show', cardH(e.id, { big: 1 }), innerWidth / 2, innerHeight * .44, set.fast ? 700 : 1300, '--d:' + (set.fast ? .7 : 1.3) + 's'); $('#say').textContent = 'El rival juega ' + C[e.id].n; await wait(1150); } if (e.sp) sfx.gavel(); }
     else if (e.t === 'say') { const pl = $('#m' + e.u)?.parentNode.id === 'b0' ? view : 1 - view; const rv = S.p[1 - pl].hero, fx1 = !cusd(e.id) && (FIJA[e.id] || HERO[rv].s === 'D' && SIEMPRE[e.id]); const ph = fx1 || phrase(e.id, SAYS[e.id] || [], rv); if (ph) { bubble('m' + e.u, ph); sfx.talk(C[e.id].n); } reply(e.id); if (ph) await wait(250); for (const t of synTs(C[e.id])) await cheer(e.u, t); }
     else if (e.t === 'scandal') { const m = mid('h' + e.p); if (m) pop('fl x', '¡Último escándalo de ' + C[e.id].n + '!', innerWidth / 2, innerHeight / 2, 1200); await wait(350); }
     else if (e.t === 'pow') { const m = mid('h' + e.p); if (m) bubble('h' + e.p, phrase(S.p[e.p].hero, LORE[S.p[e.p].hero].filter(x => x[0].length < 90), S.p[1 - e.p].hero) || [HERO[S.p[e.p].hero].pn]); sfx.coin(); if (S.p[e.p].hero === 'mariscal') chantAll(e.p, 'jinete', 1400); sfx.talk(HERO[S.p[e.p].hero].n); await wait(420); }
     else if (e.t === 'maj') { const own = M.ai && e.p === 0; sfx.gavel(); sfx.coin(); pop('show', `<article class="majo"><h3>${own ? '¡Dominas el Congreso!' : HERO[S.p[e.p].hero].n + ' domina el Congreso'}</h3><p>${own ? 'Tienes' : 'Tiene'} ${MAJ} escaños o más, así que ${own ? 'recibes' : 'recibe'} esta carta. Solo pasa una vez por partida.</p>${cardH('decreto')}<p><b>${C.decreto.x}</b></p></article>`, innerWidth / 2, innerHeight * .46, set.fast ? 2400 : 4200, '--d:' + (set.fast ? 2.4 : 4.2) + 's'); await wait(set.fast ? 4400 : 3900); }
     else if (e.t === 'news') { const n = NEWS[e.id]; sfx.gavel(); pop('show', `<article class="pap" style="width:min(88vw,420px)"><header>Ley de ${HERO[S.p[e.p].hero].n}</header><h3>${n.n}</h3><p><b>${n.x}</b></p></article>`, innerWidth / 2, innerHeight * .45, set.fast ? 1300 : 2600, '--d:' + (set.fast ? 1.3 : 2.6) + 's'); await wait(2500); }
-    else if (e.t === 'turn' && !M.hot) { if (e.p === view) { if (S.act === view && !S.over && !S.vote) { busy = false; live(); } pop('ban', 'Tu turno', 0, innerHeight * .42, 1000, 'left:0;'); sfx.coin(); await wait(650); } }
+    else if (e.t === 'turn') { if (e.p === view) { if (S.act === view && !S.over && !S.vote) { busy = false; live(); } pop('ban', 'Tu turno', 0, innerHeight * .42, 1000, 'left:0;'); sfx.coin(); await wait(650); } }
   }
   if (back) await back(); else if (prev === 'dmg') await wait(300);
 }
-function store() { save('match', M && S && !S.over ? { M, S: snap(S), view } : null); }
+function store() { if (M?.net) return; save('match', M && S && !S.over ? { M, S: snap(S), view } : null); }
 /* reproduce las tandas en orden, una detrás de otra */
 const play = evs => new Promise(ok => { evs.ok = ok; Q.push(evs); live(); pump(); });
 async function pump() {
@@ -560,16 +560,17 @@ async function pump() {
 const playing = () => Q.length || pumping === run || aiOn === run;
 /* la jugada se resuelve al momento y su animación se pone en cola: se puede seguir jugando mientras se ve */
 async function doAct(A) {
+  if (M.net) return manda(A);
   const id = run; sel = null; unspect(); arrow(); mark(); const was = S.act, evs = step(() => act(S, A)); evs.A = A; store();
   if (A.t === 'end' || A.t === 'law' || S.over || S.vote) busy = true;
   await play(evs); if (id !== run || playing()) return; busy = false; render();
   return settle(was);
 }
-/* decide quién sigue: final, votación, cambio de jugador o IA */
+/* decide quién sigue: final, votación o IA */
 function settle(was = S.act) {
   if (S.over) return finish();
+  if (M.net && (S.vote ? S.vote.by : S.act) === 1) return aviso(S.vote ? 'El rival está eligiendo la ley' : '');
   if (S.vote) return M.ai && S.vote.by === 1 ? aiTurn() : ballot();
-  if (M.hot && S.act !== view) return passTo();
   if (M.ai && S.act === 1) return aiTurn();
 }
 function ballot() {
@@ -584,7 +585,6 @@ async function aiTurn() {
   }
   if (id !== run) return; aiOn = 0; if (playing()) return; busy = false; render(); settle();
 }
-function passTo() { view = S.act; app.querySelector('#hand').innerHTML = ''; dialog('Pasa el dispositivo', `<p>Le toca a <b>${HERO[S.p[view].hero].n}</b>. Sin mirar la mano del otro, que luego todo se filtra.</p>`, [['Soy yo, adelante', async () => { close(); render(); const id = run, L = M.dr || []; M.dr = []; if (L.length) { busy = true; for (const x of L.slice(0, 4)) { await flyDraw(x); if (id !== run) return; } busy = false; render(); } }]]); }
 
 /* ---------- entrada: toque, arrastre y teclado ---------- */
 let drag = null;
@@ -653,19 +653,19 @@ modal.addEventListener('pointerdown', () => { const t = $('#tl'); if (t && !t.hi
 /* una carta que haya cambiado de bando se sustituye en los mazos guardados */
 const okDeck = (h, d) => { const ok = new Set(POOL(HERO[h].s)); return d.map(c => ok.has(c) ? c : HERO[h].s === 'D' ? 'indalecio' : 'alan'); };
 const deckOf = h => decks[h]?.length === DECK ? okDeck(h, decks[h]) : autoDeck(h); if (camp) camp.deck = okDeck(camp.h, camp.deck);
-function start(a, b, m) {
-  run++; Q = []; cur = null; hand0(null); close(); M = { ...m, log: [], names: {}, said: {} }; view = 0; sel = null; busy = false; seen = new Set(); S = newGame(a, b); shell(); render(); music('game', 1);
+function start(a, b, m, S0) {
+  run++; Q = []; cur = null; hand0(null); close(); M = { ...m, log: [], names: {}, said: {} }; view = 0; sel = null; busy = false; seen = new Set(); S = S0 || newGame(a, b); shell(); render(); music('game', 1);
   const mull = (p, out = new Set(), end) => {
     hand0(() => mull(p, out, end)); view = p; const hs = () => S.p[p].hand.filter(h => h.id !== 'sobre');
     const cell = h => `${cardH(h.id)}<span class="tx">${bold(C[h.id].x) || 'Sin efecto.'}</span>`;
     const words = () => { const g = gloss(hs().map(h => C[h.id].x).join(' ')); return g ? `<details class="wd"><summary>Qué significan las palabras en negrita</summary>${g}</details>` : ''; };
     dialog(`${HERO[S.p[p].hero].n}, tu mano inicial`, `<p id="mt">${S.start === p ? 'Empiezas tú.' : 'Juegas en segundo lugar. Para compensar, empiezas con una carta más, un Sobre (1 de Oro extra) y un Interventor 1/2 en la mesa.'} Toca las cartas que quieras cambiar.</p><div class="mul"><div class="pick">${hs().map(h => `<button data-x="${h.u}" class="${out.has(h.u) ? 'x' : ''}" aria-pressed="${out.has(h.u)}">${cell(h)}</button>`).join('')}</div><div class="deck big" id="mdeck" aria-hidden="true"><i></i><i></i><i></i></div></div><div id="mw">${words()}</div>`, [['Me las quedo', go]]);
-    const btn = modal.querySelector('[data-b]'), done = () => { if (M.hot && p === 0) return mull(1); hand0(null); begin(); };
+    const btn = modal.querySelector('[data-b]'), done = () => { if (M.net) return listo(); hand0(null); begin(); };
     if (out.size) btn.textContent = `Cambiar ${out.size}`; if (end) { btn.dataset.end = 1; btn.textContent = 'Empezar'; $('#mt').textContent = 'Ya has cambiado tus cartas. Puedes empezar.'; }
     modal.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { if (btn.disabled || btn.dataset.end) return; const id = +b.dataset.x; out.has(id) ? out.delete(id) : out.add(id); b.classList.toggle('x', out.has(id)); b.setAttribute('aria-pressed', out.has(id)); sfx.card(); btn.textContent = out.size ? `Cambiar ${out.size}` : 'Me las quedo'; });
     async function go() {
       if (btn.dataset.end || !out.size) return done();
-      const id = run; btn.disabled = true; document.body.classList.remove('mano'); const sw = mulligan(S, p, [...out]), dk = $('#mdeck').getBoundingClientRect();
+      const id = run; btn.disabled = true; document.body.classList.remove('mano'); const sw = M.net ? await cambia([...out]) : mulligan(S, p, [...out]); if (id !== run) return; const dk = $('#mdeck').getBoundingClientRect();
       const to = c => { const r = c.getBoundingClientRect(); return `translate(${dk.left + dk.width / 2 - r.left - r.width / 2}px,${dk.top + dk.height / 2 - r.top - r.height / 2}px)`; }, el = n => modal.querySelector(`[data-x="${n}"]`);
       /* primero vuelven al mazo las descartadas */
       await Promise.all(sw.map(([o], i) => { const b = el(o), c = b.querySelector('.card'); b.classList.remove('x'); b.querySelector('.tx').textContent = ''; return anim(c, [{ transform: 'none' }, { transform: to(c) + ' scale(.45) rotateY(180deg)', opacity: 1, offset: .92 }, { transform: to(c) + ' scale(.45) rotateY(180deg)', opacity: 0 }], 430, i * 90); }));
@@ -675,7 +675,7 @@ function start(a, b, m) {
       $('#mt').textContent = sw.length > 1 ? 'Estas son tus cartas nuevas. Ya puedes empezar.' : 'Esta es tu carta nueva. Ya puedes empezar.'; $('#mw').innerHTML = words(); btn.disabled = false; btn.dataset.end = 1; end = 1; out.clear(); document.body.classList.add('mano'); btn.textContent = 'Empezar'; btn.focus({ preventScroll: true });
     }
   };
-  mull(0);
+  if (M.net && M.yacambio) { M.yacambio = 0; mull(0, new Set(), 1); } else mull(0);
 }
 /* ---------- presentación: cara a cara, una frase real de cada uno y se abre el tablero ---------- */
 async function intro() {
@@ -701,8 +701,8 @@ async function intro() {
   } finally { removeEventListener('keydown', key, true); V.remove(); G?.classList.remove('hidn'); }
 }
 const $$ld = () => ['#h0', '#h1'].forEach((s, i) => $(s)?.animate([{ transform: 'scale(2.3)', opacity: 0 }, { transform: 'scale(2.3)', opacity: 1, offset: .3 }, { transform: 'scale(.94)', offset: .82 }, { transform: 'none' }], { duration: 620, delay: 90 + i * 70, fill: 'backwards', easing: 'cubic-bezier(.4,0,.6,1)' }));
-async function begin() { const id = run; close(); view = M.hot ? S.start : 0; const e = step(() => startTurn(S)); busy = true; store(); await intro(); if (id !== run) return; if (M.hot) { busy = false; view = S.act; return passTo(); } await play(e); if (id !== run || playing()) return; busy = false; render(); settle(); }
-function resume(o) { run++; Q = []; cur = null; hand0(null); close(); M = o.M; S = o.S; S.ev = []; view = o.view; sel = null; busy = false; seen = new Set(); shell(); render(); music('game', 1); if (M.hot && !S.vote) passTo(); else settle(); }
+async function begin(m) { const id = run; close(); view = 0; if (m) M.frena = []; const e = m ? pasoRed(m) : step(() => startTurn(S)); busy = true; store(); await intro(); if (id !== run) return; const pl = play(e); if (M.frena) { const L = M.frena; M.frena = null; L.forEach(deRed); } await pl; if (id !== run || playing()) return; busy = false; render(); settle(); }
+function resume(o) { run++; Q = []; cur = null; hand0(null); close(); M = o.M; S = o.S; S.ev = []; view = o.view; sel = null; busy = false; seen = new Set(); shell(); render(); music('game', 1); settle(); }
 
 /* ---------- final: escrutinio y dos periódicos para un mismo hecho ---------- */
 const low = (n, x) => n ? `${n}, ${x}` : 'ninguno';
@@ -723,12 +723,12 @@ function prensa(w, l) {
   return a === 'I' ? paper('Lo País', true, w, l) + paper('El Periorito', false, w, l) : paper('La Razonada', true, w, l) + paper('CBA', false, w, l);
 }
 function finish() {
-  save('match', null); unspect(); const tie = S.over === 3, w = tie ? 0 : S.over - 1, l = 1 - w, won = !tie && w === 0;
-  if (M.ai) { won ? rec.w++ : rec.l++; save('rec', rec); }
-  music('fin'); if (!set.mute && audio()) MUS.once(won || M.hot ? 'gana' : 'pierde', ac, Math.max(mvol(), .32));
-  if (won || M.hot) for (let i = 0; i < 46; i++) pop('conf', '', Math.random() * innerWidth, 0, 4600, `top:-30px;--dx:${Math.random() * 160 - 80}px;animation-delay:${Math.random()}s;background:${pick(['#fff', '#fff', '#f3d6a0', '#f6b72e'])}`);
-  const next = M.camp ? [[won ? 'Continuar campaña' : 'Volver a la campaña', () => campEnd(won)]] : [['Revancha', () => start(M.a, M.b, M)], ['Portada', menu]];
-  modal.innerHTML = `<div class="papers"><div class="res"><h2>${tie ? 'Bloqueo total: se repiten elecciones' : M.hot ? `Gana ${HERO[S.p[w].hero].n}` : won ? '¡Has ganado!' : 'Has perdido'}</h2>${hemiSvg('hf')}${tie ? '' : `<p>${HERO[S.p[w].hero].n} termina con ${Math.max(0, S.p[w].hp)} de Vida: <b>${seats(S, w)}</b> escaños a <b>${SEATS - seats(S, w)}</b>.</p>`}<p>Un mismo resultado, dos periódicos:</p></div>${tie ? "" : prensa(w, l)}${(a => `<aside class="arch"><b>Del archivo</b> «${a[0]}» <small>${a[1]}</small></aside>`)(fresh('arch', ARCH))}<div class="row" style="grid-column:1/-1">${next.map((n, i) => `<button class="btn ${i ? 'alt' : ''}" data-b="${i}">${n[0]}</button>`).join('')}</div></div>`;
+  if (!M.net) save('match', null); unspect(); aviso(''); const tie = S.over === 3, w = tie ? 0 : S.over - 1, l = 1 - w, won = !tie && w === 0;
+  if (M.ai && !M.net) { won ? rec.w++ : rec.l++; save('rec', rec); }
+  music('fin'); if (!set.mute && audio()) MUS.once(won ? 'gana' : 'pierde', ac, Math.max(mvol(), .32));
+  if (won) for (let i = 0; i < 46; i++) pop('conf', '', Math.random() * innerWidth, 0, 4600, `top:-30px;--dx:${Math.random() * 160 - 80}px;animation-delay:${Math.random()}s;background:${pick(['#fff', '#fff', '#f3d6a0', '#f6b72e'])}`);
+  const next = M.camp ? [[won ? 'Continuar campaña' : 'Volver a la campaña', () => campEnd(won)]] : M.net ? [['Pedir la revancha', otra], ['Portada', menu]] : [['Revancha', () => start(M.a, M.b, M)], ['Portada', menu]];
+  modal.innerHTML = `<div class="papers"><div class="res"><h2>${tie ? 'Bloqueo total: se repiten elecciones' : won ? '¡Has ganado!' : 'Has perdido'}</h2>${hemiSvg('hf')}${tie ? '' : `<p>${HERO[S.p[w].hero].n} termina con ${Math.max(0, S.p[w].hp)} de Vida: <b>${seats(S, w)}</b> escaños a <b>${SEATS - seats(S, w)}</b>.</p>`}${M.motivo ? `<p><b>${M.motivo}</b></p>` : ''}<p>Un mismo resultado, dos periódicos:</p></div>${tie ? "" : prensa(w, l)}${(a => `<aside class="arch"><b>Del archivo</b> «${a[0]}» <small>${a[1]}</small></aside>`)(fresh('arch', ARCH))}<div class="row" style="grid-column:1/-1">${next.map((n, i) => `<button class="btn ${i ? 'alt' : ''}" data-b="${i}">${n[0]}</button>`).join('')}</div></div>`;
   modal.hidden = false; modal.scrollTop = 0; fillHemi($('#hf'), tie ? 175 : seats(S, 0), HERO[S.p[0].hero].s, HERO[S.p[1].hero].s); next.forEach((n, i) => { modal.querySelector(`[data-b="${i}"]`).onclick = n[1]; });
 }
 
@@ -803,18 +803,77 @@ function reward() {
   modal.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { sl = sl === b.dataset.k ? null : b.dataset.k; modal.querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-pressed', x.dataset.k === sl)); go.disabled = !sl; go.textContent = sl ? (r.p ? 'Sí, me lo quedo' : 'Sí, fichar') : (r.p ? 'Elige uno' : 'Elige una carta'); ask.innerHTML = sl ? `¿Te quedas con <b>${nmOf(sl)}</b>?` : ''; (sfx.card || sfx.coin)(); });
 }
 
+/* ---------- multijugador: el servidor lleva la partida y aquí solo se pinta. Uno siempre es el 0, y el rival el 1, como contra la máquina ---------- */
+let cambiando = null, mandado = 0;
+function aviso(t) { let e = $('#netav'); if (!t) return e?.remove(); if (!e) { e = document.createElement('div'); e.id = 'netav'; e.setAttribute('role', 'status'); document.body.append(e); } e.textContent = t; }
+/* aplica lo que manda el servidor como si se hubiera jugado aquí, para animarlo igual */
+const pasoRed = m => { M.fin = m.ms ? performance.now() + m.ms : 0; return step(() => { S = m.s; S.ev = m.ev; S.live = 1; }); };
+function manda(A) {
+  if (mandado) return; sel = null; unspect(); arrow(); mark(); if (!RED.di({ t: 'juega', A })) { aviso('Sin conexión. Reconectando…'); if (S.vote) ballot(); return; }
+  mandado = 1; busy = true; live();
+}
+const cambia = us => new Promise(ok => { cambiando = ok; if (!RED.di({ t: 'cambio', us })) aviso('Sin conexión. Reconectando…'); });
+function listo() { hand0(null); RED.di({ t: 'listo' }); esperaRival(); }
+const esperaRival = () => { modal.innerHTML = '<div class="box" role="dialog" aria-modal="true" aria-label="Esperando al rival"><h2>Esperando al rival</h2><p>Está eligiendo su mano inicial.</p></div>'; modal.hidden = false; };
+function otra(e) { if (!RED.di({ t: 'revancha' })) return; const b = modal.querySelector('[data-b="0"]'); if (b) { b.disabled = true; b.textContent = 'Esperando al rival…'; } }
+const fuera = (t, x) => { M = null; RED.cierra(); menu(); dialog(t, `<p>${x}</p>`, [['Vale', close]]); };
+async function jugada(m) {
+  const id = run; if (modal.querySelector('[data-law]')) close(); $('#back')?.remove(); aviso(''); mandado = 0;
+  const evs = pasoRed(m); evs.A = null; busy = !!(S.over || S.vote || S.act === 1 || evs.some(e => e.t === 'turn')); if (!busy) live();
+  await play(evs); if (id !== run || playing()) return; busy = false; render(); settle();
+}
+function recoloca(m) {
+  run++; Q = []; cur = null; mandado = 0; cambiando = null; hand0(null); close(); fx.innerHTML = ''; arrow(); M = M?.net ? { ...M, frena: null } : { ai: 1, net: 1, log: [], names: {}, said: {} }; M.fin = m.ms ? performance.now() + m.ms : 0;
+  if (m.fase === 'mano' && !m.listo) { M.yacambio = m.cambio; return start(null, null, M, m.s); }
+  S = m.s; S.ev = []; view = 0; sel = null; busy = false; seen = new Set(S.p.flatMap(P => P.board.map(x => x.u))); shell(); render(); music('game', 1);
+  if (m.fase === 'mano') esperaRival(); else if (m.fase === 'fin') finish(); else settle(); if (!m.rival && m.fase !== 'fin') aviso('El rival ha perdido la conexión. Si no vuelve en un minuto, ganas.');
+}
+function deRed(m) {
+  if (M?.net && M.frena && m.t === 'jugada') return M.frena.push(m);
+  if (m.t === 'sala') return aviso('');
+  if (m.t === 'mano') { aviso(''); mandado = 0; cambiando = null; const f = m.ms; start(null, null, { ai: 1, net: 1 }, Object.assign(m.s, { ev: [] })); M.fin = performance.now() + f; return; }
+  if (m.t === 'estado') { aviso(''); return m.s ? recoloca(m) : salaEspera(); }
+  if (m.t === 'error') return fuera('No se puede entrar', m.x);
+  if (m.t === 'echado') return fuera('Partida abierta en otro sitio', 'Has abierto esta partida en otra ventana, y sigue allí.');
+  if (m.t === 'sinred') return fuera('Sin conexión', 'No se ha podido conectar con el servidor. Prueba en un rato.');
+  if (m.t === 'perdida') return fuera('Conexión perdida', 'No se ha podido recuperar la partida.');
+  if (m.t === 'corte') return aviso('Sin conexión. Reconectando…');
+  if (!M?.net) return;
+  if (m.t === 'cambio') { const f = cambiando; cambiando = null; S.p[0].hand = m.s.p[0].hand; return f?.(m.sw); }
+  if (m.t === 'empieza') { run++; Q = []; cur = null; hand0(null); return begin(m); }
+  if (m.t === 'jugada') return jugada(m);
+  if (m.t === 'no') { mandado = 0; if (m.s && !playing()) { S = m.s; S.ev = []; busy = false; render(); settle(); } else { busy = !!(S.over || S.vote || S.act === 1); live(); } return pop('fl x', m.x, innerWidth / 2, innerHeight * .6, 1600); }
+  if (m.t === 'rival') return aviso(m.on || S.over ? '' : 'El rival ha perdido la conexión. Si no vuelve en un minuto, ganas.');
+  if (m.t === 'fin') { run++; Q = []; cur = null; hand0(null); close(); fx.innerHTML = ''; S = m.s; S.ev = []; M.frena = null; M.motivo = { abandono: ['El rival ha abandonado.', 'Has abandonado.'], tiempo: ['Al rival se le ha acabado el tiempo tres veces.', 'Se te ha acabado el tiempo tres veces.'], desconexion: ['El rival ha perdido la conexión.', 'Has perdido la conexión.'] }[m.motivo]?.[+m.yo]; render(); return finish(); }
+  if (m.t === 'quiereotra') { const b = modal.querySelector('.papers [data-b="0"]'); if (b) b.textContent = 'El rival quiere la revancha. ¿Aceptas?'; }
+}
+/* cuenta atrás: solo se enseña cuando queda medio minuto */
+setInterval(() => { const s = M?.net && M.fin && S && !S.over ? Math.max(0, Math.ceil((M.fin - performance.now()) / 1000)) : 99, v = s <= 30, e = $('#end'), b = modal.hidden ? null : modal.querySelector('.box'); for (const x of [e, b]) if (x) v ? x.dataset.s = s : delete x.dataset.s; }, 500);
+function multi() {
+  const g = RED.guardada(); leave(); app.innerHTML = `<div class="page"><header><h2>Multijugador</h2><button class="btn alt" id="bk">Portada</button></header><p>Juega contra otra persona, cada uno desde su aparato. Los nombres y fotos que hayas cambiado solo los ves tú.</p>${g ? '<p><button class="btn" id="mv0">Volver a la partida en línea</button></p>' : ''}<div class="mjs"><section><h3>Invitar a alguien</h3><p>Eliges líder y te damos un enlace para enviárselo.</p><button class="btn" id="mc">Crear partida</button></section><section><h3>Tengo un código</h3><p>Si te han enviado un enlace, basta con abrirlo.</p><form id="mf"><input id="mi" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="ABC234" aria-label="Código de la partida"><button class="btn">Entrar</button></form></section></div></div>`;
+  $('#bk').onclick = menu; $('#mc').onclick = () => heroSel('Elige tu líder', h => { salaEspera(1); RED.crea(h, deckOf(h), m => m.t === 'sala' ? salaEspera() : deRed(m)); }); if (g) $('#mv0').onclick = vuelta;
+  $('#mf').onsubmit = e => { e.preventDefault(); const c = $('#mi').value.trim().toUpperCase(); if (/^[A-Z2-9]{6}$/.test(c)) unirse(c); else $('#mi').focus(); };
+}
+const unirse = c => heroSel('Te han retado: elige tu líder', h => { cargando(); RED.entra(c, h, deckOf(h), deRed); });
+const cargando = () => { leave(); app.innerHTML = '<div class="page"><header><h2>Conectando…</h2></header></div>'; };
+const vuelta = () => { cargando(); if (!RED.vuelve(deRed)) menu(); };
+function salaEspera(aun) {
+  leave(); const u = `${location.origin}${location.pathname}?sala=${RED.sala || ''}`;
+  app.innerHTML = `<div class="page"><header><h2>${aun ? 'Creando la partida…' : 'Esperando a tu rival'}</h2><button class="btn alt" id="bk">Cancelar</button></header>${aun ? '' : `<p>Envía este enlace a quien quieras retar. La partida empieza sola cuando entre.</p><div class="mjs"><section><h3>Enlace</h3><input id="ml" readonly value="${u}" aria-label="Enlace de la partida"><button class="btn" id="mk">Copiar enlace</button></section><section><h3>O el código</h3><p class="cod">${RED.sala}</p></section></div>`}</div>`;
+  $('#bk').onclick = () => { RED.cierra(); menu(); }; if (!aun) $('#mk').onclick = async () => { try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: 'PolitiCards', text: 'Te reto a una partida de PolitiCards', url: u }); else { await navigator.clipboard.writeText(u); $('#mk').textContent = 'Copiado'; } } catch { $('#ml').select(); } };
+}
+
 /* ---------- pantallas ---------- */
-function leave() { run++; Q = []; cur = null; hand0(null); busy = false; sel = null; drag = null; S = null; M = null; close(); unspect(); arrow(); fx.innerHTML = ''; app.scrollTop = 0; }
+function leave() { if (M?.net) { RED.di({ t: 'rinde' }); RED.cierra(); } aviso(''); run++; Q = []; cur = null; hand0(null); busy = false; sel = null; drag = null; S = null; M = null; close(); unspect(); arrow(); fx.innerHTML = ''; app.scrollTop = 0; }
 const CONGRESO = `<svg viewBox="0 0 400 200" aria-hidden="true"><path d="M20 200V86h360v114z" fill="#ead9b8"/><path d="M290 86h90v114h-90z" fill="#d6c094"/><path d="M12 78h376v10H12z" fill="#f6ead0"/><path d="M96 78L200 26l104 52z" fill="#f6ead0"/><path d="M118 74l82-41 82 41z" fill="#d6c094"/>${[106, 140, 174, 208, 242, 276].map(x => `<path d="M${x} 90h18v96h-18z" fill="#fff8e6"/><path d="M${x + 11} 90h7v96h-7z" fill="#dcc89f"/><path d="M${x - 3} 88h24v7h-24zM${x - 3} 184h24v6h-24z" fill="#f6ead0"/>`).join('')}${[34, 66, 322, 354].map(x => `<path d="M${x} 104h18v30h-18zM${x} 148h18v32h-18z" fill="#7d9bb0"/>`).join('')}<path d="M200 26V2" stroke="#8a6a3c" stroke-width="3"/><path d="M201 3h30v18h-30z" fill="#d62f3e"/><path d="M201 8h30v8h-30z" fill="#f6b72e"/><path d="M80 200l12-10h216l12 10z" fill="#c9b588"/></svg>`;
 function menu() {
-  leave(); music('menu'); const m = load('match', null), ok = m && m.S && m.S.p && HERO[m.S.p[0].hero];
-  app.innerHTML = `<div class="menu"><button class="mut" id="n11"></button><div class="top"><h1>PolitiCards</h1><p>El guiñol de la política española, temporada 2026</p></div><div class="stage">${CONGRESO}<div class="boards"></div><div class="cast" style="z-index:1">${shuffle(Object.keys(HERO)).map(h => `<div>${drawn(h)}</div>`).join('')}</div></div><nav>${ok ? '<button class="btn big" id="n0">Continuar la partida</button>' : ''}<div class="row"><button class="btn ${ok ? '' : 'big'}" id="n1">${camp ? 'Seguir la campaña' : 'Campaña a la Moncloa'}</button><button class="btn alt" id="n2">Partida rápida</button><button class="btn alt" id="n3">Dos jugadores</button></div><div class="row" style="gap:4px"><button class="link" id="n4">Mazos</button><button class="link" id="n9">Música</button><button class="link" id="n8">Estilo de dibujo</button><button class="link" id="n7">Fotos y nombres</button><button class="link" id="n5">Hemeroteca 2026</button><button class="link" id="n6">Cómo se juega</button></div><small>${rec.w + rec.l ? `Llevas ${rec.w} victorias, ${rec.l} derrotas y ${rec.runs} investidura${rec.runs === 1 ? '' : 's'}. ${rec.runs ? '<button class="link" id="n10" style="min-height:0;padding:0 4px;color:inherit;font-size:inherit">Volver a ver la jura</button> ' : ''}` : ''}Parodia. Los personajes son marionetas de ficción, dibujadas con IA. Las frases con fecha son reales; las de personajes inventados, no.</small></nav></div>`;
+  leave(); music('menu'); const m = load('match', null), ok = m && m.S && m.S.p && !m.M?.hot && HERO[m.S.p[0].hero];
+  app.innerHTML = `<div class="menu"><button class="mut" id="n11"></button><div class="top"><h1>PolitiCards</h1><p>El guiñol de la política española, temporada 2026</p></div><div class="stage">${CONGRESO}<div class="boards"></div><div class="cast" style="z-index:1">${shuffle(Object.keys(HERO)).map(h => `<div>${drawn(h)}</div>`).join('')}</div></div><nav>${ok ? '<button class="btn big" id="n0">Continuar la partida</button>' : ''}<div class="row"><button class="btn ${ok ? '' : 'big'}" id="n1">${camp ? 'Seguir la campaña' : 'Campaña a la Moncloa'}</button><button class="btn alt" id="n2">Partida rápida</button>${RED.hay ? '<button class="btn alt" id="n12">Multijugador</button>' : ''}</div><div class="row" style="gap:4px"><button class="link" id="n4">Mazos</button><button class="link" id="n9">Música</button><button class="link" id="n8">Estilo de dibujo</button><button class="link" id="n7">Fotos y nombres</button><button class="link" id="n5">Hemeroteca 2026</button><button class="link" id="n6">Cómo se juega</button></div><small>${rec.w + rec.l ? `Llevas ${rec.w} victorias, ${rec.l} derrotas y ${rec.runs} investidura${rec.runs === 1 ? '' : 's'}. ${rec.runs ? '<button class="link" id="n10" style="min-height:0;padding:0 4px;color:inherit;font-size:inherit">Volver a ver la jura</button> ' : ''}` : ''}Parodia. Los personajes son marionetas de ficción, dibujadas con IA. Las frases con fecha son reales; las de personajes inventados, no.</small></nav></div>`;
   const mu = () => { $('#n11').innerHTML = ico(set.mute ? 'mute' : 'snd') + `<span>${set.mute ? 'Sonido: no' : 'Sonido: sí'}</span>`; $('#n11').setAttribute('aria-pressed', !!set.mute); }; mu();
   $('#n11').onclick = () => { set.mute = !set.mute; save('set', set); mu(); set.mute ? MUS.stop() : wake(); };
-  if (ok) $('#n0').onclick = () => resume(m);
+  if (ok) $('#n0').onclick = () => resume(m); if (RED.hay) $('#n12').onclick = () => multi();
   $('#n1').onclick = campMap; $('#n9').onclick = musicDlg; if ($('#n10')) $('#n10').onclick = () => rec.last ? oath(rec.last) : heroSel('¿Quién toma posesión?', oath); $('#n4').onclick = () => deckEd(); $('#n5').onclick = hemer; $('#n7').onclick = () => custom(); $('#n8').onclick = styles; $('#n6').onclick = help;
   $('#n2').onclick = () => heroSel('Elige líder', h => heroSel('Elige rival', r => { const a = { hero: h, deck: deckOf(h) }, b = { hero: r, deck: autoDeck(r) }; start(a, b, { ai: 1, lvl: set.lvl, a, b }); }, 1));
-  $('#n3').onclick = () => heroSel('Jugador 1, elige líder', h => heroSel('Jugador 2, elige líder', r => { const a = { hero: h, deck: deckOf(h) }, b = { hero: r, deck: deckOf(r) }; start(a, b, { hot: 1, a, b }); }));
 }
 function heroSel(t, cb, lv) {
   leave(); app.innerHTML = `<div class="page"><header><h2>${t}</h2><button class="btn alt" id="bk">Portada</button></header>${lv ? `<div class="chips" role="group" aria-label="Dificultad">${['Tertulia', 'Congreso', 'Tribunal Supremo'].map((n, i) => `<button data-l="${i}" aria-pressed="${set.lvl === i}">${n}: ${['fácil', 'normal', 'difícil'][i]}</button>`).join('')}</div>` : ''}<div class="heroes">${Object.values(HERO).map(h => `<button class="hero ${h.s}" data-k="${h.id}">${art(h.id)}<div><h3>${h.n}</h3><small>${HINT[h.id]}</small><b>${h.pn}</b>${h.px}<b>Mazo de ${h.th === 'Medio' ? 'Medios' : h.th === 'Influencer' ? 'Influencers' : h.th + 's'}</b></div></button>`).join('')}</div></div>`;
@@ -864,6 +923,6 @@ document.addEventListener('contextmenu', e => { if (e.target.closest('#game')) e
 /* gancho mínimo para pruebas y recarga en caliente */
 window.PC = { get S() { return S; }, get busy() { return !!(busy || playing()); }, get free() { return !!myTurn(); }, get view() { return view; }, think, doAct, set, render };
 window.claude?.hot?.snapshot?.(() => ({ m: M && S && !S.over ? { M, S: snap(S), view } : null }));
-const boot = d => { menu(); if (d?.m) resume(d.m); };
+const boot = d => { menu(); if (d?.m) return resume(d.m); if (!RED.hay) return; const q = new URLSearchParams(location.search).get('sala'); if (q) { history.replaceState(null, '', location.pathname); const g = RED.guardada(true); if (g?.sala !== q.toUpperCase()) return unirse(q); } if (RED.guardada(true)) vuelta(); };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 }
