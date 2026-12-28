@@ -115,7 +115,7 @@ function whyBox(m) {
 }
 const gloss = x => Object.entries(KW).filter(([k]) => x.toLowerCase().includes(k.toLowerCase())).map(([k, v]) => `<div class="gl"><b>${k.replace(':', '')}</b>: ${v}</div>`).join('');
 function inspect(id, el, btn, mini) {
-  if ($('.mn.atk')) return;
+  if ($('.mn.atk') && !drag?.held) return;
   const c = C[id], h = HERO[id]; insp.classList.remove('hpop'); insp.classList.toggle('mini', !!mini); linkFor(id, el);
   const bm = S && el.dataset.m && [...S.p[0].board, ...S.p[1].board].find(m => m.u === +el.dataset.m), sg = c ? synG(c, !!el.dataset.h) : '';
   if (mini) { insp.innerHTML = `<div class="gl"><b>${c.n}</b>: ${c.x}${S && el.dataset.h && NOW[id] ? `<br><b>Ahora</b>: ${NOW[id](S)}.` : ''}<br>Elige un objetivo marcado en rojo.</div>`; insp.hidden = false; const r = $('#s0').getBoundingClientRect(); insp.style.left = Math.max(8, (innerWidth - insp.offsetWidth) / 2) + 'px'; insp.style.top = r.top + r.height / 2 - insp.offsetHeight / 2 + 'px'; return; }
@@ -469,7 +469,7 @@ const PLAGA = {
 };
 /* un esbirro se levanta, coge impulso y va a pegar al objetivo; devuelve la función que lo trae de vuelta */
 async function strike(e) {
-  const a = mid('m' + e.u), b = mid(e.g); if (!a || !b) return null; if (!sel) { unspect(); unlink(); }
+  const a = mid('m' + e.u), b = mid(e.g); if (!a || !b) return null; if (!sel && !drag?.held) { unspect(); unlink(); }
   const el = a[2], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, soft = calm.matches, z = (set.fast ? .62 : 1) * (Q.length ? .75 : 1);
   const k = Math.max(.35, 1 - (a[3].height + b[3].height) * .24 / d), X = dx * k, Y = dy * k, tilt = soft ? 0 : Math.max(-14, Math.min(14, ux * 16)), w = a[3].width;
   const T = (x, y, s, r) => `translate(${x}px,${y}px) scale(${s}) rotate(${r}deg)`, up = T(-ux * w * .16, -uy * w * .16 - 6, 1.16, -tilt * .5), hitT = T(X, Y, 1.1, tilt);
@@ -561,7 +561,7 @@ const playing = () => Q.length || pumping === run || aiOn === run;
 /* la jugada se resuelve al momento y su animación se pone en cola: se puede seguir jugando mientras se ve */
 async function doAct(A) {
   if (M.net) return manda(A);
-  const id = run; sel = null; unspect(); arrow(); mark(); const was = S.act, evs = step(() => act(S, A)); evs.A = A; store();
+  const id = run; sel = null; if (!drag?.held) unspect(); arrow(); mark(); const was = S.act, evs = step(() => act(S, A)); evs.A = A; store();
   if (A.t === 'end' || A.t === 'law' || S.over || S.vote) busy = true;
   await play(evs); if (id !== run || playing()) return; busy = false; render();
   return settle(was);
@@ -602,25 +602,60 @@ document.addEventListener('pointerdown', e => {
   if (!$('#game') || !modal.hidden || e.target.closest('.mid button,.tools,.strip')) return;
   if (e.target.closest('#playit,#back')) return;
   const sy = e.target.closest('[data-syn]'); if (sy) { const q = sy.closest('#s1') ? 1 - view : view; dialog(q === view ? 'Tus sinergias' : 'Sinergias del rival', `<p>Cuentan los esbirros del mismo tipo que ${q === view ? 'tengas' : 'tenga'} en la mesa.</p>${synInfo(q, sy.dataset.syn)}`, [['Vale', close]]); return; }
-  const el = pickEl(e.target); if (!el) return;
+  const el = pickEl(e.target); if (!el || drag) return;
   try { el.releasePointerCapture(e.pointerId); } catch { }
-  drag = { el, x: e.clientX, y: e.clientY, on: false }; 
+  const d = drag = { el, id: e.pointerId, x: e.clientX, y: e.clientY, dedo: e.pointerType !== 'mouse', on: false };
+  /* mantener pulsado enseña la ficha de cualquier carta, sea de quien sea el turno */
+  if (d.dedo && el.dataset.insp) d.t = setTimeout(() => { if (drag !== d || d.on || !$('#game') || !modal.hidden) return; d.held = true; sel = null; mark(); inspect(el.dataset.insp, el); }, HOLD);
 });
+/* la carta de la mano sigue al dedo o al ratón */
+function lleva(d, x, y) {
+  if (!d.carta) { const c = d.carta = document.createElement('div'), b = d.el.getBoundingClientRect(); c.id = 'lleva'; c.innerHTML = d.el.innerHTML; c.style.setProperty('--w', d.el.offsetWidth + 'px'); d.w = d.el.offsetWidth; d.h = d.el.offsetHeight; d.de = [b.left + b.width / 2, b.top + b.height / 2]; document.body.append(c); $(`[data-h="${sel.u}"]`)?.classList.add('ida'); }
+  d.carta.style.transform = `translate(${x - d.w / 2}px,${y - d.h * (d.dedo ? .8 : .5)}px) scale(1.06)`;
+}
+function suelta(d, vuelve) {
+  document.querySelectorAll('.ida').forEach(e => e.classList.remove('ida')); document.querySelectorAll('.apunta').forEach(e => e.classList.remove('apunta')); const c = d?.carta; if (!c) return; d.carta = null; if (!vuelve || calm.matches) return c.remove();
+  c.animate([{}, { transform: `translate(${d.de[0] - d.w / 2}px,${d.de[1] - d.h / 2}px)`, opacity: .4 }], 160).finished.catch(() => { }).then(() => c.remove());
+}
+/* a qué objetivo se apunta: el que hay debajo o, si no hay ninguno, el válido más cercano a menos de media carta */
+function objetivo(x, y) {
+  if (!sel?.g.length) return null; const o = document.elementFromPoint(x, y)?.closest?.('[data-r]')?.dataset.r; if (o && sel.g.includes(o)) return o; if (o && o !== 'm' + sel.u) return null;
+  let r = null, m = ($('#h' + view)?.offsetWidth || 90) * .45; for (const g of sel.g) { const b = $('#' + g)?.getBoundingClientRect(); if (!b) continue; const d = Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom)); if (d < m) { m = d; r = g; } } return r;
+}
+const noDrag = vuelve => { const d = drag; drag = null; clearTimeout(d?.t); arrow(); suelta(d, vuelve); return d; };
 document.addEventListener('pointermove', e => {
-  if (!drag || !$('#game')) return;
-  if (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 10) { if (!myTurn()) { drag = null; return; } const c = choose(drag.el); if (!c || c.no) { if (c) tip(drag.el, c.no); drag = null; return; } drag.on = true; sel = c; unspect(); mark(); foresee(sel); }
-  if (drag?.on) { arrow([drag.x, drag.y], [e.clientX, e.clientY]); if (sel?.g.length) hoverT(document.elementFromPoint(e.clientX, e.clientY)); }
+  const d = drag; if (!d || e.pointerId !== d.id || !$('#game')) return;
+  if (!d.on) {
+    if (d.nope || Math.hypot(e.clientX - d.x, e.clientY - d.y) <= 10) return; clearTimeout(d.t);
+    const c = myTurn() ? choose(d.el) : null; if (!c || c.no) { d.nope = true; if (c && !d.held) tip(d.el, c.no); return; }
+    d.on = true; d.held = false; sel = c; unspect(); mark(); foresee(sel);
+  }
+  if (!sel) return; const { clientX: x, clientY: y } = e; if (!sel.g.length) { if (sel.k === 'hand') lleva(d, x, y); return; }
+  const r = objetivo(x, y), q = r && $('#' + r), b = q?.getBoundingClientRect(), f = $(sel.k === 'hand' ? `[data-h="${sel.u}"]` : sel.k === 'min' ? '#m' + sel.u : '#s0 [data-pow]')?.getBoundingClientRect();
+  document.querySelectorAll('.apunta').forEach(n => n !== q && n.classList.remove('apunta')); q?.classList.add('apunta'); hoverT(q);
+  arrow(f ? [f.left + f.width / 2, f.top + f.height / 2] : [d.x, d.y], b ? [b.left + b.width / 2, b.top + b.height / 2] : [x, y]);
 });
-document.addEventListener('pointercancel', () => { drag = null; arrow(); });
+document.addEventListener('pointercancel', e => { if (!drag || e.pointerId !== drag.id) return; noDrag(); sel = null; unspect(); mark(); });
 document.addEventListener('pointerup', e => {
-  if (!$('#game') || !modal.hidden) { drag = null; return; }
-  const d = drag; drag = null; arrow(); if (e.target.closest?.('.mid button,.tools,.strip,#playit,#back,[data-syn]')) return;
-  const over = document.elementFromPoint(e.clientX, e.clientY);
-  if (d?.on) { const r = over?.closest('[data-r]')?.dataset.r; if (sel && r && sel.g.includes(r)) return fire(r); if (sel?.k === 'hand' && !over?.closest('#hand,#s0')) { if (!sel.g.length) return fire(); return; } sel = null; return mark(); }
-  tap(pickEl(e.target));
+  if (drag && e.pointerId !== drag.id) return; const d = noDrag(true); if (!$('#game') || !modal.hidden) return;
+  if (d?.held) return unspect();
+  if (d?.on) {
+    if (!sel) return; const x = e.clientX, y = e.clientY, r = objetivo(x, y); if (r) return fire(r);
+    if (sel.k === 'hand' && !sel.g.length && !document.elementFromPoint(x, y)?.closest('#hand,#s0,.tools,.strip')) { document.querySelector('#lleva')?.remove(); return fire(); }
+    sel = null; return mark();
+  }
+  if (d?.nope || e.target.closest?.('.mid button,.tools,.strip,#playit,#back,[data-syn]')) return; toca(pickEl(e.target));
 });
+/* un toque o un clic solo enseña la ficha; se juega y se ataca arrastrando. La excepción es un poder sin objetivo, que es un botón */
+function toca(el) {
+  if (sel) { sel = null; mark(); } if (!el) return unspect(); const c = myTurn() ? choose(el) : null;
+  if (c?.k === 'pow' && !c.g.length) { sel = c; return fire(); }
+  const p = !c ? '' : c.no || (c.k === 'hand' ? c.g.length ? 'Arrástrala hasta su objetivo' : 'Arrástrala a la mesa para jugarla' : c.k === 'min' ? 'Arrástralo hasta un enemigo para atacar' : 'Arrastra el poder hasta su objetivo');
+  if (el.dataset.insp) inspect(el.dataset.insp, el, p && `<div class="gl pista">${p}.</div>`);
+}
+/* con teclado se sigue eligiendo con Intro: primero la carta y luego el objetivo */
 function tap(el) {
-  if (!el) { if (sel && sel.k === 'hand' && !sel.g.length && myTurn()) { const s = sel; if ($('#b0').matches(':hover')) { sel = s; return fire(); } } sel = null; unspect(); mark(); return; }
+  if (!el) { sel = null; unspect(); mark(); return; }
   if (sel && el.dataset.r && sel.g.includes(el.dataset.r)) return fire(el.dataset.r);
   const c = myTurn() ? choose(el) : null, same = c && sel && c.k === sel.k && c.u === sel.u;
   if (same && c.k !== 'min' && !c.g.length) return fire();
@@ -640,6 +675,9 @@ document.addEventListener('keydown', e => {
   else if (e.key.toLowerCase() === 'f' && myTurn()) doAct({ t: 'end' });
 });
 addEventListener('resize', () => layout());
+/* en un móvil tumbado no caben las cartas, y una web no puede impedir que gire: se pide que lo pongan de pie */
+const gira = () => { const o = screen.orientation?.type, l = o ? o.startsWith('landscape') : Math.abs(window.orientation || 0) === 90, v = l && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 500; if (v && drag) { noDrag(); sel = null; if (S) mark(); } $('#gira').hidden = !v; };
+for (const q of ['resize', 'orientationchange']) addEventListener(q, gira); screen.orientation?.addEventListener?.('change', gira); gira();
 
 /* ---------- diálogos ---------- */
 function dialog(t, html, btns) { modal.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-label="${t}"><h2>${t}</h2>${html}<div class="row">${btns.map((b, i) => `<button class="btn ${i ? 'alt' : ''}" data-b="${i}">${b[0]}</button>`).join('')}</div></div>`; modal.hidden = false; unspect(); btns.forEach((b, i) => { modal.querySelector(`[data-b="${i}"]`).onclick = b[1]; }); modal.querySelector('.btn').focus({ preventScroll: true }); }
@@ -835,7 +873,7 @@ function deRed(m) {
   if (m.t === 'estado') { aviso(''); return m.s ? recoloca(m) : salaEspera(); }
   if (m.t === 'error') return fuera('No se puede entrar', m.x);
   if (m.t === 'echado') return fuera('Partida abierta en otro sitio', 'Has abierto esta partida en otra ventana, y sigue allí.');
-  if (m.t === 'sinred') return fuera('Sin conexión', 'No se ha podido conectar con el servidor. Prueba en un rato.');
+  if (m.t === 'sinred') return fuera('Sin conexión', 'El servidor no responde o está lleno por hoy. Prueba más tarde. La campaña y la partida rápida funcionan igual.');
   if (m.t === 'perdida') return fuera('Conexión perdida', 'No se ha podido recuperar la partida.');
   if (m.t === 'corte') return aviso('Sin conexión. Reconectando…');
   if (!M?.net) return;
@@ -864,7 +902,7 @@ function salaEspera(aun) {
 }
 
 /* ---------- pantallas ---------- */
-function leave() { if (M?.net) { RED.di({ t: 'rinde' }); RED.cierra(); } aviso(''); run++; Q = []; cur = null; hand0(null); busy = false; sel = null; drag = null; S = null; M = null; close(); unspect(); arrow(); fx.innerHTML = habla.innerHTML = ''; app.scrollTop = 0; }
+function leave() { if (M?.net) { RED.di({ t: 'rinde' }); RED.cierra(); } aviso(''); run++; Q = []; cur = null; hand0(null); busy = false; sel = null; noDrag(); S = null; M = null; close(); unspect(); arrow(); fx.innerHTML = habla.innerHTML = ''; app.scrollTop = 0; }
 const CONGRESO = `<svg viewBox="0 0 400 200" aria-hidden="true"><path d="M20 200V86h360v114z" fill="#ead9b8"/><path d="M290 86h90v114h-90z" fill="#d6c094"/><path d="M12 78h376v10H12z" fill="#f6ead0"/><path d="M96 78L200 26l104 52z" fill="#f6ead0"/><path d="M118 74l82-41 82 41z" fill="#d6c094"/>${[106, 140, 174, 208, 242, 276].map(x => `<path d="M${x} 90h18v96h-18z" fill="#fff8e6"/><path d="M${x + 11} 90h7v96h-7z" fill="#dcc89f"/><path d="M${x - 3} 88h24v7h-24zM${x - 3} 184h24v6h-24z" fill="#f6ead0"/>`).join('')}${[34, 66, 322, 354].map(x => `<path d="M${x} 104h18v30h-18zM${x} 148h18v32h-18z" fill="#7d9bb0"/>`).join('')}<path d="M200 26V2" stroke="#8a6a3c" stroke-width="3"/><path d="M201 3h30v18h-30z" fill="#d62f3e"/><path d="M201 8h30v8h-30z" fill="#f6b72e"/><path d="M80 200l12-10h216l12 10z" fill="#c9b588"/></svg>`;
 function menu() {
   leave(); music('menu'); const m = load('match', null), ok = m && m.S && m.S.p && !m.M?.hot && HERO[m.S.p[0].hero];
@@ -917,7 +955,7 @@ function hemer() {
   $('#bk').onclick = menu;
 }
 function help() {
-  dialog('Cómo se juega', `<p>Deja sin Vida al otro líder.</p><dl><dt>Oro</dt><dd>Pagas cartas con él. Sube uno por turno hasta 10.</dd><dt>Segundo turno</dt><dd>Empezar primero es una ventaja. Por eso quien va segundo recibe una carta más, un Sobre y un Interventor 1/2.</dd><dt>Mano</dt><dd>Caben 10 cartas. Si está llena, la que robes se pierde.</dd><dt>Desgaste</dt><dd>Si tu mazo está vacío, cada carta que debas robar te hace daño: 1, luego 2, luego 3… Así ninguna partida se queda atascada.</dd><dt>Final de turno</dt><dd>El botón se pone verde cuando ya no puedes hacer nada más.</dd><dt>Esbirros</dt><dd>Hasta cinco en la mesa. Atacan una vez por turno, desde el turno siguiente a entrar.</dd><dt>Bloquear</dt><dd>Hay que atacarle antes que a nadie.</dd><dt>Vía urgente</dt><dd>Ataca nada más llegar, sin esperar un turno.</dd><dt>Censura</dt><dd>Anula el texto, las palabras clave y las mejoras de un esbirro.</dd><dt>Esbirro</dt><dd>Una carta que está en la mesa. El líder nunca cuenta como esbirro, ni tampoco las cartas de la mano o del mazo. «Tus esbirros» son los de tu lado de la mesa.</dd><dt>Enemigo</dt><dd>Cualquier esbirro rival o su líder.</dd><dt>Maniobras</dt><dd>Las cartas sin Ataque ni Apoyo: casos, eventos y montajes. Hacen su efecto y se gastan.</dd><dt>Corrupción</dt><dd>Al llegar desde la mano, otro Político de tu mesa que aún pueda atacar gana +1 de Ataque hasta que acabe el turno.</dd><dt>Primera medida</dt><dd>Efecto que salta cuando llega a la mesa desde la mano.</dd><dt>Último escándalo</dt><dd>Efecto que salta cuando cae.</dd><dt>Congreso</dt><dd>Muestra quién va ganando: cada punto de Vida de ventaja vale 3 escaños.</dd><dt>Votación</dt><dd>Cada tres rondas, quien tenga más escaños elige una ley que vale para los dos.</dd><dt>Real Decreto</dt><dd>Si empiezas tu turno con 210 escaños (12 de Vida de ventaja), recibes esta carta una vez por partida: ${C.decreto.x}</dd></dl><h3>Sinergias de tipo</h3>${synInfo()}<p>Arrastra la carta o el esbirro hasta su objetivo, o tócalos uno detrás de otro. Teclado: Intro para elegir, Esc para soltar, F para acabar el turno, H para ver el historial.</p>`, [['A jugar', close]]);
+  dialog('Cómo se juega', `<p>Deja sin Vida al otro líder.</p><dl><dt>Oro</dt><dd>Pagas cartas con él. Sube uno por turno hasta 10.</dd><dt>Segundo turno</dt><dd>Empezar primero es una ventaja. Por eso quien va segundo recibe una carta más, un Sobre y un Interventor 1/2.</dd><dt>Mano</dt><dd>Caben 10 cartas. Si está llena, la que robes se pierde.</dd><dt>Desgaste</dt><dd>Si tu mazo está vacío, cada carta que debas robar te hace daño: 1, luego 2, luego 3… Así ninguna partida se queda atascada.</dd><dt>Final de turno</dt><dd>El botón se pone verde cuando ya no puedes hacer nada más.</dd><dt>Esbirros</dt><dd>Hasta cinco en la mesa. Atacan una vez por turno, desde el turno siguiente a entrar.</dd><dt>Bloquear</dt><dd>Hay que atacarle antes que a nadie.</dd><dt>Vía urgente</dt><dd>Ataca nada más llegar, sin esperar un turno.</dd><dt>Censura</dt><dd>Anula el texto, las palabras clave y las mejoras de un esbirro.</dd><dt>Esbirro</dt><dd>Una carta que está en la mesa. El líder nunca cuenta como esbirro, ni tampoco las cartas de la mano o del mazo. «Tus esbirros» son los de tu lado de la mesa.</dd><dt>Enemigo</dt><dd>Cualquier esbirro rival o su líder.</dd><dt>Maniobras</dt><dd>Las cartas sin Ataque ni Apoyo: casos, eventos y montajes. Hacen su efecto y se gastan.</dd><dt>Corrupción</dt><dd>Al llegar desde la mano, otro Político de tu mesa que aún pueda atacar gana +1 de Ataque hasta que acabe el turno.</dd><dt>Primera medida</dt><dd>Efecto que salta cuando llega a la mesa desde la mano.</dd><dt>Último escándalo</dt><dd>Efecto que salta cuando cae.</dd><dt>Congreso</dt><dd>Muestra quién va ganando: cada punto de Vida de ventaja vale 3 escaños.</dd><dt>Votación</dt><dd>Cada tres rondas, quien tenga más escaños elige una ley que vale para los dos.</dd><dt>Real Decreto</dt><dd>Si empiezas tu turno con 210 escaños (12 de Vida de ventaja), recibes esta carta una vez por partida: ${C.decreto.x}</dd></dl><h3>Sinergias de tipo</h3>${synInfo()}<p>Arrastra las cartas a la mesa, y los esbirros hasta el enemigo al que atacan. Para ver qué hace una carta, mantenla pulsada o pon el ratón encima. Teclado: Intro para elegir, Esc para soltar, F para acabar el turno, H para ver el historial.</p>`, [['A jugar', close]]);
 }
 document.addEventListener('contextmenu', e => { if (e.target.closest('#game')) e.preventDefault(); });
 /* gancho mínimo para pruebas y recarga en caliente */

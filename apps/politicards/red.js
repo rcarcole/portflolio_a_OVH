@@ -6,14 +6,16 @@ const RED = (() => {
   const lee = s => { try { return JSON.parse(s.getItem(K)); } catch { return null; } }, guarda = d => { for (const s of [() => sessionStorage, () => localStorage]) try { d ? s().setItem(K, JSON.stringify(d)) : s().removeItem(K); } catch { } };
   const cajon = f => { try { return f(); } catch { return null; } };
   function abre() {
-    clearTimeout(reint); const yo = ++vez, s = w = new WebSocket(window.PC_SERVIDOR); let abierto = false;
+    clearTimeout(reint); const yo = ++vez, s = w = new WebSocket(`${window.PC_SERVIDOR}?sala=${encodeURIComponent(llave?.sala || primero.sala || 'nueva')}`); let abierto = false;
     s.onopen = () => { if (yo !== vez) return s.close(); abierto = true; corte = 0; s.send(JSON.stringify(llave ? { t: 'vuelve', ...llave } : primero)); };
-    s.onmessage = e => { if (yo !== vez) return; const m = JSON.parse(e.data); if (m.t === 'sala') { llave = { sala: m.sala, llave: m.llave }; guarda(llave); } if (m.t === 'error' && m.falta) { llave = null; guarda(null); } oye(m); };
+    s.onmessage = e => { if (yo !== vez || e.data === 'pong') return; const m = JSON.parse(e.data); if (m.t === 'sala') { llave = { sala: m.sala, llave: m.llave }; guarda(llave); } if (m.t === 'error' && m.falta) { llave = null; guarda(null); } oye(m); };
     s.onclose = e => {
       if (yo !== vez) return; w = null; if (e.code === 4001) { llave = null; return oye({ t: 'echado' }); } if (e.code === 4011) { llave = null; guarda(null); return oye({ t: 'perdida' }); }
       if (!llave) return oye({ t: 'sinred' }); if (!corte) { corte = Date.now(); if (abierto) oye({ t: 'corte' }); } if (Date.now() - corte > 65e3) { return oye({ t: 'perdida' }); } reint = setTimeout(abre, 1500);
     };
   }
+  /* un latido: el servidor sabe quién sigue ahí sin tener que despertarse */
+  setInterval(() => { if (w?.readyState === 1) w.send('ping'); }, 25e3);
   const empieza = (m, f) => { cierra(); oye = f; primero = m; abre(); };
   function cierra(olvida = true) { vez++; clearTimeout(reint); w?.close(); w = null; llave = null; corte = 0; if (olvida) guarda(null); }
   return {

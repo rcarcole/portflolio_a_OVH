@@ -326,3 +326,9 @@ body:has(#modal:not([hidden])) #insp{z-index:50}[data-info]{cursor:help;user-sel
 #telon::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:repeating-linear-gradient(90deg,#a8700b 0 3px,#f6b72e 3px 9px),var(--gold);border-top:8px solid #ffd76b}
 .tt{text-align:center;padding:16px;transition:opacity .3s}.tt h1{font-size:clamp(46px,12vw,120px);color:var(--gold);text-shadow:0 .06em 0 #7a3c05,0 .11em 0 #0006}.tt p{margin:12px 0 30px;font-weight:700;font-size:clamp(18px,2.6vw,24px);text-shadow:0 2px 0 #0008}.tt .btn{font-size:20px;padding:15px 26px}.ya .tt{opacity:0}
 @media(prefers-reduced-motion:no-preference){.tt .btn{animation:late 1.5s ease-in-out infinite alternate}@keyframes late{to{transform:scale(1.05)}}}
+/* ---- arrastrar cartas ---- */
+#lleva{position:fixed;left:0;top:0;z-index:28;pointer-events:none;will-change:transform;filter:drop-shadow(0 14px 12px #0008)}.ida{opacity:.2!important}
+.mn.apunta .im,.ld.apunta .im{box-shadow:0 0 0 6px var(--gold),0 0 0 11px #d62f3e,0 0 22px 12px #ffd23f!important}.mn.apunta,.ld.apunta{transform:scale(1.07)}
+@media(hover:hover){#hand .go,#b0 .go,#s0 .pw.go{cursor:grab}}#insp .pista{border:2px solid var(--gold);font-weight:700;margin-top:8px}
+#gira{position:fixed;inset:0;z-index:80;display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;background:var(--deep);color:var(--paper);touch-action:none}#gira h2{color:var(--gold);font-size:28px}#gira p{margin:0;font-weight:700;font-size:18px}
+@media(prefers-reduced-motion:no-preference){#gira svg{animation:gira 2.2s ease-in-out infinite}@keyframes gira{0%,25%{transform:rotate(90deg)}60%,100%{transform:none}}}
