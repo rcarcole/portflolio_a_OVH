@@ -778,7 +778,6 @@ function prensa(w, l) {
 }
 /* rendirse contra la máquina: gana el rival y se acaba como cualquier otra partida */
 function rinde() { if (!S || S.over) return close(); run++; Q = []; cur = null; hand0(null); sel = null; noDrag(); arrow(); close(); fx.innerHTML = habla.innerHTML = ''; S.vote = null; S.ev = []; S.over = 2 - view; busy = true; M.motivo = 'Te has rendido.'; render(); finish(); }
-const QUIERE = 'El rival quiere la revancha. ¿Aceptas?';
 /* el líder vencido se despide con algo que dijo de verdad; un toque pasa a los periódicos */
 function finish() {
   if (!M.net) save('match', null); unspect(); aviso(''); const tie = S.over === 3, w = tie ? 0 : S.over - 1, l = 1 - w, won = !tie && w === 0;
@@ -790,9 +789,10 @@ function finish() {
   $('#h' + l)?.classList.add('vencido'); setTimeout(() => { if (id !== run || hecho) return; bubble('h' + l, q); sfx.talk(HERO[h].n); addEventListener('pointerdown', sigue); setTimeout(sigue, q[1] ? 5200 : 2600); }, 500);
 }
 function papeles(tie, w, l, won) {
-  const next = M.camp ? [[won ? 'Continuar campaña' : 'Volver a la campaña', () => campEnd(won)]] : M.net ? [[M.quiere ? QUIERE : 'Pedir la revancha', otra], ['Portada', menu]] : [['Revancha', () => start(M.a, M.b, M)], ['Portada', menu]];
+  const next = M.camp ? [[won ? 'Continuar campaña' : 'Volver a la campaña', () => campEnd(won)]] : M.net ? [['Pedir la revancha', otra], ['Volver a la sala', multi], ['Portada', menu]] : [['Revancha', () => start(M.a, M.b, M)], ['Portada', menu]];
   modal.innerHTML = `<div class="papers"><div class="res"><h2>${tie ? 'Bloqueo total: se repiten elecciones' : won ? '¡Has ganado!' : 'Has perdido'}</h2>${hemiSvg('hf')}${tie ? '' : `<p>${HERO[S.p[w].hero].n} termina con ${Math.max(0, S.p[w].hp)} de Vida: <b>${seats(S, w)}</b> escaños a <b>${SEATS - seats(S, w)}</b>.</p>`}${M.motivo ? `<p><b>${M.motivo}</b></p>` : ''}<p>Un mismo resultado, dos periódicos:</p></div>${tie ? "" : prensa(w, l)}${(a => `<aside class="arch"><b>Del archivo</b> «${a[0]}» <small>${a[1]}</small></aside>`)(fresh('arch', ARCH))}<div class="row" style="grid-column:1/-1">${next.map((n, i) => `<button class="btn ${i ? 'alt' : ''}" data-b="${i}">${n[0]}</button>`).join('')}</div></div>`;
   modal.hidden = false; modal.scrollTop = 0; fillHemi($('#hf'), tie ? 175 : seats(S, 0), HERO[S.p[0].hero].s, HERO[S.p[1].hero].s); next.forEach((n, i) => { modal.querySelector(`[data-b="${i}"]`).onclick = n[1]; });
+  reta();
 }
 
 /* lista del mazo, ordenada por coste, una línea por carta */
@@ -878,7 +878,25 @@ function manda(A) {
 const cambia = us => new Promise(ok => { cambiando = ok; if (!RED.di({ t: 'cambio', us })) aviso('Sin conexión. Reconectando…'); });
 function listo() { hand0(null); RED.di({ t: 'listo' }); esperaRival(); }
 const esperaRival = () => { modal.innerHTML = '<div class="box" role="dialog" aria-modal="true" aria-label="Esperando al rival"><h2>Esperando al rival</h2><p>Está eligiendo su mano inicial.</p></div>'; modal.hidden = false; };
-function otra(e) { if (!RED.di({ t: 'revancha' })) return; const b = modal.querySelector('[data-b="0"]'); if (b) { b.disabled = true; b.textContent = 'Esperando al rival…'; } }
+function otra() { if (RED.di({ t: 'revancha' })) M.pedida = 1; reta(); }
+/* estado de la revancha en la pantalla final: el botón y, si la pide el rival, un aviso para aceptar o no */
+function reta() {
+  const P = modal.querySelector('.papers'); if (!P || !M?.net) return; const b = P.querySelector('[data-b="0"]'), v = M.quiere && !M.pedida && !M.ido; let r = P.querySelector('.reta');
+  b.disabled = !!(M.ido || M.pedida); b.textContent = M.ido ? 'Tu rival se ha ido' : M.pedida ? M.lejos ? 'Tu rival se ha desconectado. Esperando…' : 'Esperando a que acepte…' : v ? 'Aceptar la revancha' : 'Pedir la revancha';
+  if (!v) return r?.remove(); if (r) return; r = document.createElement('div'); r.className = 'reta'; r.setAttribute('role', 'alertdialog'); r.setAttribute('aria-label', 'Revancha');
+  r.innerHTML = '<div><b>Tu rival quiere la revancha</b><span>Si aceptas, los dos volvéis a elegir líder.</span></div><button class="btn" id="rsi">Aceptar</button><button class="btn alt" id="rno">No, gracias</button>'; P.append(r); sfx.coin(); $('#rsi').onclick = otra; $('#rno').onclick = () => { RED.di({ t: 'norevancha' }); multi(); };
+}
+/* los dos eligen líder otra vez, sin salir de la sala */
+function eligeOtro(m) {
+  const fin = performance.now() + (m.ms || 0), sal = () => { RED.di({ t: 'rinde' }); RED.cierra(); multi(); }, reloj = x => { const r = document.createElement('div'); r.className = 'reloj'; r.setAttribute('role', 'timer'); r.innerHTML = '<span></span><i></i>'; app.querySelector('header').after(r); let ya = 0; const pon = () => { if (!r.isConnected) return clearInterval(iv); const s = Math.max(0, Math.ceil((fin - performance.now()) / 1000)); r.firstChild.innerHTML = `${s === 1 ? 'Queda' : 'Quedan'} <b>${s}</b> s. ${x}`; r.style.setProperty('--q', Math.min(1, s / 60)); r.classList.toggle('prisa', s <= 10); if (s && s <= 10 && s !== ya) tone(820, .07, 'square', .05); ya = s; }, iv = setInterval(pon, 250); pon(); };
+  const espera = () => { leave(true); app.innerHTML = '<div class="page"><header><h2>Esperando a tu rival</h2><button class="btn alt" id="bk">Salir</button></header><p>Está eligiendo líder. La partida empieza sola.</p></div>'; $('#bk').onclick = sal; reloj('Si no elige, repite con el suyo.'); };
+  if (m.listo) return espera(); heroSel('Revancha: elige tu líder', h => { if (RED.di({ t: 'lider', hero: h, deck: deckOf(h) })) espera(); else aviso('Sin conexión. Reconectando…'); }, 0, sal); reloj(`Si no eliges, repites con ${HERO[m.hero].n}.`);
+}
+/* el rival no quiere revancha o se ha ido: a quien la esperaba se le dice y vuelve a la sala */
+function sinRevancha(m) {
+  if (M?.net && !M.pedida) { M.ido = 1; return reta(); }
+  RED.cierra(); if (!M) menu(); dialog(m.ido ? 'Tu rival se ha ido' : 'No hay revancha', `<p>${m.ido ? 'Ha salido de la partida.' : 'Tu rival ha dicho que no.'} Puedes crear otra partida y enviarle el código a quien quieras.</p>`, [['Volver a la sala', multi], ['Portada', menu]]);
+}
 const fuera = (t, x) => { M = null; RED.cierra(); menu(); dialog(t, `<p>${x}</p>`, [['Vale', close]]); };
 async function jugada(m) {
   const id = run; if (modal.querySelector('[data-law]')) close(); $('#back')?.remove(); aviso(''); mandado = 0;
@@ -889,13 +907,15 @@ function recoloca(m) {
   run++; Q = []; cur = null; mandado = 0; cambiando = null; hand0(null); close(); fx.innerHTML = habla.innerHTML = ''; arrow(); M = M?.net ? { ...M, frena: null } : { ai: 1, net: 1, log: [], names: {}, said: {} }; M.fin = m.ms ? performance.now() + m.ms : 0;
   if (m.fase === 'mano' && !m.listo) { M.yacambio = m.cambio; return start(null, null, M, m.s); }
   S = m.s; S.ev = []; view = 0; sel = null; busy = false; seen = new Set(S.p.flatMap(P => P.board.map(x => x.u))); shell(); render(); music('game', 1);
-  if (m.fase === 'mano') esperaRival(); else if (m.fase === 'fin') finish(); else settle(); if (!m.rival && m.fase !== 'fin') aviso('El rival ha perdido la conexión. Si no vuelve en un minuto, ganas.');
+  Object.assign(M, { pedida: +!!m.pedida, quiere: +!!m.quiere, lejos: +!m.rival }); if (m.fase === 'mano') esperaRival(); else if (m.fase === 'fin') finish(); else settle(); if (!m.rival && m.fase !== 'fin') aviso('El rival ha perdido la conexión. Si no vuelve en un minuto, ganas.');
 }
 function deRed(m) {
   if (M?.net && M.frena && m.t === 'jugada') return M.frena.push(m);
   if (m.t === 'sala') return aviso('');
   if (m.t === 'mano') { aviso(''); mandado = 0; cambiando = null; const f = m.ms; start(null, null, { ai: 1, net: 1 }, Object.assign(m.s, { ev: [] })); M.fin = performance.now() + f; return; }
-  if (m.t === 'estado') { aviso(''); return m.s ? recoloca(m) : salaEspera(); }
+  if (m.t === 'elige') { aviso(''); return eligeOtro(m); }
+  if (m.t === 'norevancha') return sinRevancha(m);
+  if (m.t === 'estado') { aviso(''); return m.fase === 'elige' ? eligeOtro(m) : m.s ? recoloca(m) : salaEspera(); }
   if (m.t === 'error') return fuera('No se puede entrar', m.x);
   if (m.t === 'echado') return fuera('Partida abierta en otro sitio', 'Has abierto esta partida en otra ventana, y sigue allí.');
   if (m.t === 'sinred') return fuera('Sin conexión', 'El servidor no responde o está lleno por hoy. Prueba más tarde. La campaña y la partida rápida funcionan igual.');
@@ -906,18 +926,42 @@ function deRed(m) {
   if (m.t === 'empieza') { run++; Q = []; cur = null; hand0(null); return begin(m); }
   if (m.t === 'jugada') return jugada(m);
   if (m.t === 'no') { mandado = 0; if (m.s && !playing()) { S = m.s; S.ev = []; busy = false; render(); settle(); } else { busy = !!(S.over || S.vote || S.act === 1); live(); } return pop('fl x', m.x, innerWidth / 2, innerHeight * .6, 1600); }
+  if (m.t === 'rival' && S.over) { M.lejos = +!m.on; return reta(); }
   if (m.t === 'rival') return aviso(m.on || S.over ? '' : 'El rival ha perdido la conexión. Si no vuelve en un minuto, ganas.');
   if (m.t === 'fin') { run++; Q = []; cur = null; hand0(null); close(); fx.innerHTML = habla.innerHTML = ''; S = m.s; S.ev = []; M.frena = null; M.motivo = { abandono: ['El rival se ha rendido.', 'Te has rendido.'], tiempo: ['Al rival se le ha acabado el tiempo tres veces.', 'Se te ha acabado el tiempo tres veces.'], desconexion: ['El rival ha perdido la conexión.', 'Has perdido la conexión.'] }[m.motivo]?.[+m.yo]; render(); return finish(); }
-  if (m.t === 'quiereotra') { const b = modal.querySelector('.papers [data-b="0"]'); if (b) b.textContent = QUIERE; else M.quiere = 1; }
+  if (m.t === 'quiereotra') { M.quiere = 1; return reta(); }
 }
-/* mecha: los últimos 15 segundos del turno arde hacia el botón y, si llega, explota */
-let mecha = null;
+/* mecha: en los últimos segundos del turno una soga serpentea por el centro, arde hacia el botón y, si llega, explota */
+const ARDE = 20; let mecha = null;
 function prende() {
   const F = M?.net && S && !S.over && !S.vote && !mano ? M.fin : 0, q = F ? (F - performance.now()) / 1000 : 99, m = $('#mecha');
-  if (mecha && (F !== mecha || !m || q <= 0)) { const boom = m && !S?.over && mecha - performance.now() < 700; m?.remove(); mecha = null; if (boom) explota(); if (q <= 0) return; }
-  if (q > 15 || q <= 0 || !$('.mid')) return;
-  if (!mecha) { mecha = F; const d = document.createElement('div'); d.id = 'mecha'; d.innerHTML = '<i></i>'; $('.mid').append(d); $('#say').textContent = S.act === view ? 'Te quedan 15 segundos' : ''; }
-  $('#mecha').style.setProperty('--q', Math.min(1, 1 - q / 15)); if (S.act === view) noise(.24, q < 5 ? .07 : .035, 5200);
+  if (mecha && (F !== mecha || !m || q <= 0)) { const boom = m && !S?.over && mecha - performance.now() < 700; m?.remove(); mecha = null; $('#end')?.classList.remove('prisa'); if (boom) explota(); if (q <= 0) return; }
+  if (q > ARDE || q <= 0 || !$('.mid')) return;
+  if (!mecha) { mecha = F; const c = document.createElement('canvas'); c.id = 'mecha'; c.setAttribute('aria-hidden', true); $('.mid').append(c); soga(c, F); $('#say').textContent = S.act === view ? `Te quedan ${Math.ceil(q)} segundos` : ''; }
+  $('#end').classList.toggle('prisa', q < 6 && S.act === view); if (S.act === view) noise(.24, q < 6 ? .07 : .03, 5200);
+}
+function soga(c, F) {
+  const g = c.getContext('2d'), W = c.clientWidth, H = c.clientHeight, D = Math.min(2, devicePixelRatio || 1), P = [], k = Math.max(.72, Math.min(1.25, W / 640)), quieto = calm.matches; c.width = W * D; c.height = H * D; c.dataset.q = 0;
+  const e = $('#end').getBoundingClientRect(), r = c.getBoundingClientRect(), z = r.width / W || 1, xf = (e.left + e.width / 2 - r.left) / z, yf = (e.bottom - r.top) / z - 2, x0 = 8, y0 = H - 24 * k, t0 = performance.now(); let antes = t0;
+  /* dos ondas lentas que avanzan a distinto ritmo; el final sube hasta el botón */
+  const en = (s, t) => { const a = quieto ? .5 : Math.min(1, (t - t0) / 900), v = quieto ? 0 : t / 1000, h = Math.max(0, (s - .84) / .16), u = h * h * (3 - 2 * h), f = (1 - u) * a; return [x0 + (xf - x0) * s + Math.sin(s * 15 - v * 1.1) * 3.5 * k * f, y0 + (yf - y0) * u + (Math.sin(s * 13 - v * 1.5) * 8 + Math.sin(s * 23 + v * .8) * 3.5) * k * f]; };
+  const traza = (L, w, col, dy = 0) => { g.beginPath(); L.forEach((p, n) => n ? g.lineTo(p[0], p[1] + dy) : g.moveTo(p[0], p[1] + dy)); g.lineWidth = w * k; g.strokeStyle = col; g.stroke(); };
+  const pinta = t => {
+    if (!c.isConnected) return; const falta = (F - t) / 1000, q = Math.max(0, Math.min(1, 1 - falta / ARDE)), dt = Math.min(.05, (t - antes) / 1000), prisa = falta < 6; antes = t; c.dataset.q = q.toFixed(3);
+    g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H); g.lineCap = g.lineJoin = 'round'; const n = Math.max(3, Math.ceil((1 - q) * 96)), L = []; for (let i = 0; i <= n; i++) L.push(en(q + (1 - q) * i / n, t));
+    traza(L, 10, '#0005', 5 * k); traza(L, 11, '#3a2109'); traza(L, 8, '#b5813f'); traza(L, 3, '#edcf95', -1.7 * k);
+    /* las hebras van atadas a la soga, no a la llama: por eso no se deslizan al arder */
+    g.lineWidth = 1.5 * k; g.strokeStyle = '#5d3712'; g.beginPath(); const paso = 7 * k / (xf - x0); for (let s = Math.ceil(q / paso) * paso; s < 1; s += paso) { const a = en(s, t), b = en(Math.min(1, s + .004), t), m = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / m, uy = (b[1] - a[1]) / m, w = 4 * k; g.moveTo(a[0] - ux * 2.4 * k + uy * w, a[1] - uy * 2.4 * k - ux * w); g.lineTo(a[0] + ux * 2.4 * k - uy * w, a[1] + uy * 2.4 * k + ux * w); } g.stroke();
+    /* punta quemada y brasa */
+    const [x, y] = L[0], T = []; for (let i = 0; i <= 6; i++) T.push(en(Math.min(1, q + 20 * k / (xf - x0) * i / 6), t)); traza(T, 9, '#1b0f06cc'); traza(T.slice(0, 4), 5, '#ff6a1a'); traza(T.slice(0, 2), 4, '#ffe28a');
+    if (P.length < 110) for (let i = quieto ? 0 : prisa ? 4 : 2; i--;) { const h = Math.random(); P.push(h < .5 ? { x, y, vx: (Math.random() - .62) * 26, vy: -30 - Math.random() * 50, v: .45, d: .45, r: 5 + Math.random() * 5, f: 1 } : h < .85 ? { x, y, vx: (Math.random() - .6) * 190, vy: -50 - Math.random() * 130, v: .6, d: .6, r: 1.1 + Math.random() * 1.3, f: 2 } : { x, y: y - 8, vx: -8 - Math.random() * 12, vy: -24, v: 1, d: 1, r: 4, f: 0 }); }
+    for (let i = P.length; i--;) { const p = P[i]; p.v -= dt; if (p.v <= 0) { P.splice(i, 1); continue; } p.x += p.vx * dt * k; p.y += p.vy * dt * k; if (p.f === 2) p.vy += 330 * dt; }
+    for (const p of P) if (!p.f) { const a = p.v / p.d; g.globalAlpha = a * .3; g.fillStyle = '#3b322c'; g.beginPath(); g.arc(p.x, p.y, (p.r + (1 - a) * 9) * k, 0, 7); g.fill(); }
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1; const R = (prisa ? 34 : 27) * k * (quieto ? 1 : .86 + Math.random() * .28), G = g.createRadialGradient(x, y - 3, 0, x, y - 3, R); G.addColorStop(0, '#fff3c4'); G.addColorStop(.25, '#ffb52ecc'); G.addColorStop(.6, '#ff5a1455'); G.addColorStop(1, '#ff3a0000'); g.fillStyle = G; g.beginPath(); g.arc(x, y - 3, R, 0, 7); g.fill();
+    for (const p of P) if (p.f) { const a = p.v / p.d; g.globalAlpha = a; g.fillStyle = p.f === 2 ? '#ffe9a0' : a > .6 ? '#ffd257' : a > .3 ? '#ff8a24' : '#e0401a'; g.beginPath(); g.arc(p.x, p.y, Math.max(.4, p.r * (p.f === 1 ? a : 1)) * k, 0, 7); g.fill(); }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; requestAnimationFrame(pinta);
+  };
+  requestAnimationFrame(pinta);
 }
 function explota() {
   const b = $('#end')?.getBoundingClientRect(); if (!b) return; const x = b.left + b.width / 2, y = b.top + b.height / 2;
@@ -925,8 +969,15 @@ function explota() {
   noise(.5, .6, 260); tone(90, .4, 'sine', .35, 0, 34); quake(8);
 }
 setInterval(prende, 250);
-/* cuenta atrás: solo se enseña cuando queda medio minuto */
-setInterval(() => { const s = M?.net && M.fin && S && !S.over ? Math.max(0, Math.ceil((M.fin - performance.now()) / 1000)) : 99, v = s <= 30, e = $('#end'), b = modal.hidden ? null : modal.querySelector('.box'); for (const x of [e, b]) if (x) v ? x.dataset.s = s : delete x.dataset.s; }, 500);
+/* cuenta atrás: en la mano inicial y en la votación se ve desde el principio; en el botón, los últimos ARDE segundos */
+let tic = 0;
+setInterval(() => {
+  const s = M?.net && M.fin && S && !S.over ? Math.max(0, Math.ceil((M.fin - performance.now()) / 1000)) : 999, e = $('#end'), b = modal.hidden ? null : modal.querySelector('.box:has(.mul),.box:has(.laws)'); if (e) s <= ARDE && !mano ? e.dataset.s = s : delete e.dataset.s;
+  if (!b || s === 999) return; if (M.finV !== M.fin) { M.finV = M.fin; M.tot = Math.max(1, s); } let r = b.querySelector('.reloj');
+  if (!r) { r = document.createElement('div'); r.className = 'reloj'; r.setAttribute('role', 'timer'); r.innerHTML = `<span></span><i></i>`; b.querySelector('h2').after(r); }
+  const ley = !!b.querySelector('.laws'); r.firstChild.innerHTML = s ? `${s === 1 ? 'Queda' : 'Quedan'} <b>${s}</b> s. ${ley ? 'Si no eliges, sale una ley al azar.' : 'Después empieza la partida con estas cartas.'}` : 'Se acabó el tiempo.'; r.style.setProperty('--q', Math.min(1, s / M.tot)); r.classList.toggle('prisa', s <= 10);
+  if (s <= 10 && s && s !== tic) tone(s <= 3 ? 1180 : 820, .07, 'square', .05); tic = s;
+}, 250);
 /* en línea se pide un nombre o mote, nada más */
 const mote = () => load('nombre', '');
 function pideNombre(sigue, vuelve = menu) {
@@ -949,7 +1000,8 @@ function salaEspera(aun) {
 }
 
 /* ---------- pantallas ---------- */
-function leave() { if (M?.net) { RED.di({ t: 'rinde' }); RED.cierra(); } aviso(''); run++; Q = []; cur = null; hand0(null); busy = false; sel = null; noDrag(); S = null; M = null; close(); unspect(); arrow(); fx.innerHTML = habla.innerHTML = ''; app.scrollTop = 0; }
+/* red: se cambia de pantalla sin salir de la partida en línea */
+function leave(red) { if (M?.net && red !== true) { RED.di({ t: 'rinde' }); RED.cierra(); } aviso(''); run++; Q = []; cur = null; hand0(null); busy = false; sel = null; noDrag(); S = null; M = null; close(); unspect(); arrow(); fx.innerHTML = habla.innerHTML = ''; app.scrollTop = 0; }
 const CONGRESO = `<svg viewBox="0 0 400 200" aria-hidden="true"><path d="M20 200V86h360v114z" fill="#ead9b8"/><path d="M290 86h90v114h-90z" fill="#d6c094"/><path d="M12 78h376v10H12z" fill="#f6ead0"/><path d="M96 78L200 26l104 52z" fill="#f6ead0"/><path d="M118 74l82-41 82 41z" fill="#d6c094"/>${[106, 140, 174, 208, 242, 276].map(x => `<path d="M${x} 90h18v96h-18z" fill="#fff8e6"/><path d="M${x + 11} 90h7v96h-7z" fill="#dcc89f"/><path d="M${x - 3} 88h24v7h-24zM${x - 3} 184h24v6h-24z" fill="#f6ead0"/>`).join('')}${[34, 66, 322, 354].map(x => `<path d="M${x} 104h18v30h-18zM${x} 148h18v32h-18z" fill="#7d9bb0"/>`).join('')}<path d="M200 26V2" stroke="#8a6a3c" stroke-width="3"/><path d="M201 3h30v18h-30z" fill="#d62f3e"/><path d="M201 8h30v8h-30z" fill="#f6b72e"/><path d="M80 200l12-10h216l12 10z" fill="#c9b588"/></svg>`;
 function menu() {
   leave(); music('menu'); const m = load('match', null), ok = m && m.S && m.S.p && !m.M?.hot && HERO[m.S.p[0].hero];
@@ -960,9 +1012,9 @@ function menu() {
   $('#n1').onclick = campMap; $('#n9').onclick = musicDlg; if ($('#n10')) $('#n10').onclick = () => rec.last ? oath(rec.last) : heroSel('¿Quién toma posesión?', oath); $('#n4').onclick = () => deckEd(); $('#n5').onclick = hemer; $('#n7').onclick = () => custom(); $('#n8').onclick = styles; $('#n6').onclick = help;
   $('#n2').onclick = () => heroSel('Elige líder', h => heroSel('Elige rival', r => { const a = { hero: h, deck: deckOf(h) }, b = { hero: r, deck: autoDeck(r) }; start(a, b, { ai: 1, lvl: set.lvl, a, b }); }, 1));
 }
-function heroSel(t, cb, lv) {
-  leave(); app.innerHTML = `<div class="page"><header><h2>${t}</h2><button class="btn alt" id="bk">Portada</button></header>${lv ? `<div class="chips" role="group" aria-label="Dificultad">${['Tertulia', 'Congreso', 'Tribunal Supremo'].map((n, i) => `<button data-l="${i}" aria-pressed="${set.lvl === i}">${n}: ${['fácil', 'normal', 'difícil'][i]}</button>`).join('')}</div>` : ''}<div class="heroes">${Object.values(HERO).map(h => `<button class="hero ${h.s}" data-k="${h.id}">${art(h.id)}<div><h3>${h.n}</h3><small>${HINT[h.id]}</small><b>${h.pn}</b>${h.px}<b>Mazo de ${h.th === 'Medio' ? 'Medios' : h.th === 'Influencer' ? 'Influencers' : h.th + 's'}</b></div></button>`).join('')}</div></div>`;
-  $('#bk').onclick = menu; app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { sfx.talk(HERO[b.dataset.k].n); cb(b.dataset.k); });
+function heroSel(t, cb, lv, sal) {
+  leave(!!sal); app.innerHTML = `<div class="page"><header><h2>${t}</h2><button class="btn alt" id="bk">Portada</button></header>${lv ? `<div class="chips" role="group" aria-label="Dificultad">${['Tertulia', 'Congreso', 'Tribunal Supremo'].map((n, i) => `<button data-l="${i}" aria-pressed="${set.lvl === i}">${n}: ${['fácil', 'normal', 'difícil'][i]}</button>`).join('')}</div>` : ''}<div class="heroes">${Object.values(HERO).map(h => `<button class="hero ${h.s}" data-k="${h.id}">${art(h.id)}<div><h3>${h.n}</h3><small>${HINT[h.id]}</small><b>${h.pn}</b>${h.px}<b>Mazo de ${h.th === 'Medio' ? 'Medios' : h.th === 'Influencer' ? 'Influencers' : h.th + 's'}</b></div></button>`).join('')}</div></div>`;
+  $('#bk').onclick = sal || menu; if (sal) $('#bk').textContent = 'Salir'; app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { sfx.talk(HERO[b.dataset.k].n); cb(b.dataset.k); });
   app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { set.lvl = +b.dataset.l; save('set', set); app.querySelectorAll('[data-l]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
 }
 function deckEd(h = 'pedro', d = null, type = 'Todas') {

@@ -333,8 +333,9 @@ body:has(#modal:not([hidden])) #insp{z-index:50}[data-info]{cursor:help;user-sel
 #gira{position:fixed;inset:0;z-index:80;display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;background:var(--deep);color:var(--paper);touch-action:none}#gira h2{color:var(--gold);font-size:28px}#gira p{margin:0;font-weight:700;font-size:18px}
 @media(prefers-reduced-motion:no-preference){#gira svg{animation:gira 2.2s ease-in-out infinite}@keyframes gira{0%,25%{transform:rotate(90deg)}60%,100%{transform:none}}}
 /* ---- mecha del turno en línea ---- */
-#mecha{position:absolute;left:calc(14px + (100% - 90px)*var(--q,0));right:76px;bottom:-17px;height:7px;border-radius:4px;pointer-events:none;z-index:3;background:repeating-linear-gradient(60deg,#6b4a22 0 4px,#e2c48c 4px 9px);box-shadow:0 2px 3px #0008;transition:left .25s linear}
-#mecha i{position:absolute;left:-15px;top:-12px;width:31px;height:31px;border-radius:50%;background:radial-gradient(#fff 0 18%,#ffe14d 34%,#ff7a1c 56%,#ff7a1c00 72%);animation:chispa .12s infinite alternate}@keyframes chispa{to{transform:scale(1.35) rotate(40deg)}}
+#mecha{position:absolute;left:0;width:100%;height:130px;bottom:-34px;pointer-events:none;z-index:3}
+#end.prisa{background:#d8232f;color:#fff;animation:prisa .35s ease-in-out infinite alternate}@keyframes prisa{to{transform:scale(1.06)}}
+.reloj{position:sticky;top:4px;z-index:3;margin:0 0 12px;padding:8px 14px 14px;border-radius:12px;background:#1f2229;color:#fff;font-weight:700;font-size:16px;line-height:1.2;overflow:hidden}.reloj b{font:400 22px/1 var(--t);color:var(--gold)}.reloj i{position:absolute;left:0;bottom:0;height:6px;width:100%;background:var(--gold);transform-origin:0 0;transform:scaleX(var(--q,1));transition:transform .3s linear}.reloj.prisa{background:#a5172a;animation:relo .5s ease-in-out infinite alternate}.reloj.prisa b{color:#fff}@keyframes relo{to{box-shadow:0 0 0 5px #f6b72e99}}
 .boom{position:absolute;width:170px;height:170px;margin:-85px;border-radius:50%;background:radial-gradient(#fff 0 14%,#ffe14d 32%,#ff7a1c 54%,#a5172a00 72%);animation:boom .5s ease-out forwards}@keyframes boom{from{transform:scale(.2)}60%{opacity:1}to{transform:scale(1.35);opacity:0}}
 .chis{position:absolute;width:9px;height:9px;border-radius:50%;background:#ffd23f;animation:chis .6s ease-out forwards}@keyframes chis{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
 /* ---- en el móvil, el nombre del esbirro va debajo ---- */
@@ -366,3 +367,7 @@ body:has(#modal:not([hidden])) #insp{z-index:50}[data-info]{cursor:help;user-sel
 /* jugadas del historial: separadas, y con marco la que se ha pulsado */
 .hj+.hj{border-top:2px dotted #0002}.hj.ver{border:3px solid var(--gold);border-radius:12px;background:#fff9;padding:0 8px;margin:4px -8px}.hj.ver+.hj{border-top:0}
 @media(prefers-reduced-motion:no-preference){.hj.ver{animation:hjv .5s ease-in-out 3 alternate}@keyframes hjv{from{box-shadow:0 0 0 0 #f6b72e00}to{box-shadow:0 0 0 5px #f6b72e99}}}
+/* el rival pide la revancha */
+.reta{position:fixed;z-index:42;left:50%;bottom:14px;transform:translateX(-50%);width:min(620px,calc(100vw - 20px));display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 16px;background:var(--paper);color:var(--ink);border:5px solid var(--gold);border-radius:18px;box-shadow:0 12px 34px #000a}.reta>div{flex:1 1 230px}.reta b{display:block;font:400 20px/1.1 var(--t);color:var(--red)}.reta .btn{flex:0 0 auto}.papers:has(.reta){padding-bottom:130px}@media(max-width:560px){.reta>div{flex:1 1 100%}.reta .btn{flex:1 1 0;padding-inline:8px;white-space:nowrap}.papers:has(.reta){padding-bottom:170px}}
+@media(prefers-reduced-motion:no-preference){.reta{animation:reta .45s cubic-bezier(.2,1.4,.4,1)}@keyframes reta{from{transform:translate(-50%,140%)}}}
+.page>.reloj{max-width:640px}@media(max-width:560px){.box:has(.mul) .reloj{margin-top:24px}}

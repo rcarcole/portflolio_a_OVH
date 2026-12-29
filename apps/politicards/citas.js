@@ -114,7 +114,7 @@ Object.assign(SAYS, {
   comisario: [['Soy comisario jubilado, pero comisario.', 'En una comisión de investigación del Congreso', 0, 'https://www.congreso.es/public_oficiales/L15/CONG/DS/CI/DSCD-15-CI-19.PDF']],
   loldo: [['Me acojo a mi derecho a no declarar.', 'Comisión del Senado, abril de 2024', 0, 'https://www.elindependiente.com/espana/2024/04/22/koldo-en-el-senado-no-puedo-tener-relacion-con-nadie-ni-andar-por-la-calle-mediaticamente-estoy-muerto/']],
   lulo: [['Intentaron enterrarme vivo y aquí estoy.', 'Al ganar las elecciones. São Paulo, octubre de 2022', 0, 'https://www.milenio.com/internacional/latinoamerica/lula-silva-intentaron-enterrarme-vivo-gobernar']],
-  petardos: [['Bienvenida sea la competencia, bienvenido sea Broncano, bienvenido sea quien sea.', 'El Hormiguero, abril de 2024', 0, 'https://www.vozpopuli.com/dolcevita/pablo-motos-fichaje-broncano-competencia.html']],
+  petardos: [['Bienvenida sea la competencia, bienvenido sea Broncasi, bienvenido sea quien sea.', 'El Hormiguero, abril de 2024', 0, 'https://www.vozpopuli.com/dolcevita/pablo-motos-fichaje-broncano-competencia.html']],
   paquito: [['Todo ha quedado atado y bien atado.', 'Mensaje de Navidad, diciembre de 1969', 0, 'https://www.noticiasdenavarra.com/politica/2025/11/17/juan-carlos-i-atado-exilio-10360039.html']]
 });
 /* contra un líder de derechas, siempre esta */
