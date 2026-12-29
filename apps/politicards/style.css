@@ -114,7 +114,7 @@ svg{display:block}
 .dead{transition:.34s;transform:translateY(70px) rotate(24deg)!important;opacity:0}
 #insp{position:fixed;z-index:30;pointer-events:none;width:250px}#insp .btn{pointer-events:auto;width:100%;margin-top:10px}
 .gl{background:#1f2229;color:#fff;border-radius:10px;padding:9px 12px;margin-top:8px;font-size:15px;line-height:1.25}.gl b{color:var(--gold)}
-#arrow{position:fixed;inset:0;width:100%;height:100%;z-index:28;pointer-events:none;display:none}#arrow path{fill:none;stroke:#d62f3e;stroke-width:11;stroke-dasharray:18 9;stroke-linecap:round}#arrow circle{fill:none;stroke:#d62f3e;stroke-width:7}
+#arrow,#flecha{position:fixed;inset:0;width:100%;height:100%;z-index:28;pointer-events:none;display:none}#arrow path,#flecha path{fill:none;stroke:#d62f3e;stroke-width:11;stroke-dasharray:18 9;stroke-linecap:round}#arrow circle,#flecha circle{fill:none;stroke:#d62f3e;stroke-width:7}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:26;overflow:hidden}
 /* los bocadillos van por encima de la carta que ataca (28) y por debajo de las fichas (30) */
 #habla{position:fixed;inset:0;pointer-events:none;z-index:29;overflow:hidden}
@@ -407,3 +407,7 @@ body:has(#modal:not([hidden])) #insp{z-index:50}[data-info]{cursor:help;user-sel
 @media(max-width:560px){.rmano .back::after{left:50%;top:50%;bottom:auto;translate:-50% -50%;padding:.15em 0}.deck:not(.big) i{border-width:2px}.deck:not(.big) i:last-child::after{left:50%;top:50%;bottom:auto;translate:-50% -50%;padding:.15em .05em}.deck.big i:last-child::after{font-size:14px}}
 /* en PC solo asoma la mitad de abajo: el dibujo se baja para que se vean el sobre y los rayos */
 @media(min-width:561px){.rmano .back{background-position:0 calc(var(--w)*.44)}}
+/* lo que señala el rival en línea */
+#flecha{opacity:.8}.rmano .back,.mn,#s1 .pw{transition:translate .16s,scale .16s}
+.rmano .rmira{translate:0 calc(var(--u)*.07)}.rmano .rcoge{translate:0 calc(var(--u)*.15);z-index:9}.rmano .rmira,.rmano .rcoge{box-shadow:0 0 0 2px #fff,0 0 12px 4px #ffe37a}
+.mn.rmira .im,.ld.rmira .im,.pw.rmira{box-shadow:0 0 0 3px #fff,0 0 12px 5px #ffe37a}.mn.rcoge,.pw.rcoge{translate:0 calc(var(--u)*.08);scale:1.06}.mn.rcoge .im,.pw.rcoge{box-shadow:0 0 0 4px #fff,0 0 16px 7px #ff5a3c}

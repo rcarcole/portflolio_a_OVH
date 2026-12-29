@@ -116,7 +116,9 @@ function whyBox(m) {
 /* las mismas palabras cuando la carta es del rival: sus enemigos son los tuyos */
 const KWR = { 'un enemigo': 'uno de tus esbirros o tu líder.', 'esbirro enemigo': 'uno de los tuyos, porque la carta es del rival. Tu líder no cuenta.', 'tus esbirros': 'los de la mesa del rival, porque la carta es suya.', 'tus demás esbirros': 'los otros de la mesa del rival, porque la carta es suya.', 'esbirro aliado': 'uno de la mesa del rival, porque la carta es suya. Su líder no cuenta.', 'esbirros aliados': 'los de la mesa del rival, porque la carta es suya. Su líder no cuenta.', 'Corrupción': KW['Corrupción'].replaceAll('tu mesa', 'su mesa').replace('tu mano', 'su mano'), 'Primera medida': 'se activa al llegar a la mesa desde su mano.' };
 const gloss = (x, riv) => { const T = x.toLowerCase(), L = Object.entries(KW).map(([k, v]) => [T.indexOf(k.toLowerCase()), k, riv && KWR[k] || v]).filter(e => e[0] >= 0).sort((a, b) => a[0] - b[0]); return L.length ? `<div class="gl qs">Qué significa el texto</div>` + L.map(([, k, v]) => `<div class="gl"><b>${k[0].toUpperCase() + k.slice(1)}</b>: ${v}</div>`).join('') : ''; };
+let mirado = null;
 function inspect(id, el, btn, mini) {
+  mirado = el?.dataset ? { ...el.dataset } : null;
   if ($('.mn.atk') && !drag?.held) return;
   const c = C[id], h = HERO[id]; insp.classList.remove('hpop'); insp.classList.toggle('mini', !!mini); linkFor(id, el);
   const bm = S && el.dataset.m && [...S.p[0].board, ...S.p[1].board].find(m => m.u === +el.dataset.m), sg = c ? synG(c, !!el.dataset.h) : '';
@@ -129,7 +131,7 @@ function inspect(id, el, btn, mini) {
   if (x + 250 > W) x = r.left - 264; if (x < 4) { x = Math.max(6, Math.min(W - 256, r.left + r.width / 2 - 125)); y = r.top > innerHeight / 2 ? r.top - H - 16 : r.bottom + 12; }
   insp.style.left = x + 'px'; insp.style.top = Math.max(6, Math.min(innerHeight - H - 6, y)) + 'px';
 }
-const unspect = () => { insp.hidden = true; unlink(); if (!sel) nofc(); };
+const unspect = () => { insp.hidden = true; mirado = null; unlink(); if (!sel) nofc(); };
 /* ---------- previsión: se juega la acción en una copia de la partida y se enseña lo que le pasaría a cada uno ---------- */
 const nofc = () => { $('#fc').innerHTML = ''; };
 function result(A) {
@@ -239,7 +241,7 @@ function render(st = S) {
   hand(st);
   $('#news').innerHTML = st.news ? `<b>${NEWS[st.news].n}</b><span>${NEWS[st.news].x}</span>` : `<b>Ronda ${st.round}</b><span>Votación en la ronda ${nextVote(st.round)}</span>`;
   fillHemi($('#hm'), seats(st, view), lados(st.p[view].hero, st.p[o].hero));
-  strip(); mark(); live(); if (sel) foresee(sel);
+  strip(); mark(); live(); if (sel) foresee(sel); pintaMira();
 }
 /* los mandos miran la partida ya resuelta, aunque lo que se ve vaya unos pasos por detrás */
 function live() {
@@ -991,12 +993,28 @@ function deRed(m) {
   if (!M?.net) return;
   if (m.t === 'cambio') { const f = cambiando; cambiando = null; S.p[0].hand = m.s.p[0].hand; return f?.(m.sw); }
   if (m.t === 'empieza') { run++; Q = []; cur = null; hand0(null); return begin(m); }
-  if (m.t === 'jugada') return jugada(m);
+  if (m.t === 'mira') { M.ve = m; return pintaMira(); }
+  if (m.t === 'jugada') { if (!m.mia) { M.ve = null; pintaMira(); } return jugada(m); }
   if (m.t === 'no') { mandado = 0; if (m.s && !playing()) { S = m.s; S.ev = []; busy = false; render(); settle(); } else { busy = !!(S.over || S.vote || S.act === 1); live(); } return pop('fl x', m.x, innerWidth / 2, innerHeight * .6, 1600); }
-  if (m.t === 'rival') { M.lejos = +!m.on; if (m.on) M.ido = 0; if (S.over) return reta(); }
+  if (m.t === 'rival') { M.lejos = +!m.on; M.ve = null; pintaMira(); if (m.on) M.ido = 0; if (S.over) return reta(); }
   if (m.t === 'rival') return aviso(m.on || S.over ? '' : 'El rival ha perdido la conexión. Si no vuelve en un minuto, ganas.');
   if (m.t === 'fin') { run++; Q = []; cur = null; hand0(null); close(); fx.innerHTML = habla.innerHTML = ''; S = m.s; S.ev = []; M.frena = null; if (m.motivo === 'desconexion' && !m.yo) M.ido = 1; M.motivo = { abandono: ['El rival se ha rendido.', 'Te has rendido.'], tiempo: ['Al rival se le ha acabado el tiempo tres veces.', 'Se te ha acabado el tiempo tres veces.'], desconexion: ['El rival ha perdido la conexión.', 'Has perdido la conexión.'] }[m.motivo]?.[+m.yo]; render(); return finish(); }
   if (m.t === 'quiereotra') { M.quiere = 1; return reta(); }
+}
+/* ---------- en línea, cada uno ve qué señala el otro: el dorso que toca, el esbirro que coge y a quién apunta ---------- */
+let dicho = '';
+setInterval(() => {
+  if (!M?.net || !S || S.over || mano || !$('#game')) { dicho = ''; return; }
+  const o = {}, q = sel || mirado; if (sel) { o.c = 1; if (sel.k === 'hand') o.h = sel.u; else if (sel.k === 'min') o.r = 'm' + sel.u; else o.p = 1; const g = $('.apunta')?.dataset.r || fcO; if (g) o.g = g; }
+  else if (q) { if (q.h) o.h = +q.h; else if (q.r) o.r = q.r; else if (q.pow !== undefined) o.p = 1; }
+  const t = JSON.stringify(o); if (t === (dicho || '{}')) return; if (RED.di({ t: 'mira', ...o })) dicho = t;
+}, 220);
+function pintaMira() {
+  document.querySelectorAll('.rmira,.rcoge').forEach(e => e.classList.remove('rmira', 'rcoge')); let f = $('#flecha'); const v = M?.net && S && !S.over && M.ve, e = v && (v.h !== undefined ? $('.rmano')?.children[v.h] : v.r ? $('#' + v.r) : v.p ? $('#s1 .pw') : null), g = e && v.g && $('#' + v.g);
+  if (e) e.classList.add(v.c ? 'rcoge' : 'rmira'); if (!g) return f?.remove();
+  if (!f) { f = $('#arrow').cloneNode(true); f.id = 'flecha'; document.body.append(f); }
+  const c = n => { const b = n.getBoundingClientRect(); return [b.left + b.width / 2, Math.max(8, b.top + b.height / 2)]; }, a = c(e), b = c(g); f.style.display = 'block';
+  f.firstElementChild.setAttribute('d', `M${a[0]} ${a[1]}Q${(a[0] + b[0]) / 2 + 40} ${(a[1] + b[1]) / 2} ${b[0]} ${b[1]}`); f.lastElementChild.setAttribute('cx', b[0]); f.lastElementChild.setAttribute('cy', b[1]);
 }
 /* mecha: en los últimos segundos del turno una soga serpentea por el centro, arde hacia el botón y, si llega, explota */
 const ARDE = 20; let mecha = null;
@@ -1070,7 +1088,7 @@ function salaEspera(aun) {
 
 /* ---------- pantallas ---------- */
 /* red: se cambia de pantalla sin salir de la partida en línea */
-function leave(red) { if (M?.pid && S && !S.over) informa(); if (M?.net && red !== true) { RED.di({ t: 'rinde' }); RED.cierra(); } aviso(''); run++; Q = []; cur = null; hand0(null); busy = false; sel = null; noDrag(); S = null; M = null; close(); unspect(); arrow(); fx.innerHTML = habla.innerHTML = ''; app.scrollTop = 0; }
+function leave(red) { $('#flecha')?.remove(); if (M?.pid && S && !S.over) informa(); if (M?.net && red !== true) { RED.di({ t: 'rinde' }); RED.cierra(); } aviso(''); run++; Q = []; cur = null; hand0(null); busy = false; sel = null; noDrag(); S = null; M = null; close(); unspect(); arrow(); fx.innerHTML = habla.innerHTML = ''; app.scrollTop = 0; }
 const CONGRESO = `<svg viewBox="0 0 400 200" aria-hidden="true"><path d="M20 200V86h360v114z" fill="#ead9b8"/><path d="M290 86h90v114h-90z" fill="#d6c094"/><path d="M12 78h376v10H12z" fill="#f6ead0"/><path d="M96 78L200 26l104 52z" fill="#f6ead0"/><path d="M118 74l82-41 82 41z" fill="#d6c094"/>${[106, 140, 174, 208, 242, 276].map(x => `<path d="M${x} 90h18v96h-18z" fill="#fff8e6"/><path d="M${x + 11} 90h7v96h-7z" fill="#dcc89f"/><path d="M${x - 3} 88h24v7h-24zM${x - 3} 184h24v6h-24z" fill="#f6ead0"/>`).join('')}${[34, 66, 322, 354].map(x => `<path d="M${x} 104h18v30h-18zM${x} 148h18v32h-18z" fill="#7d9bb0"/>`).join('')}<path d="M200 26V2" stroke="#8a6a3c" stroke-width="3"/><path d="M201 3h30v18h-30z" fill="#d62f3e"/><path d="M201 8h30v8h-30z" fill="#f6b72e"/><path d="M80 200l12-10h216l12 10z" fill="#c9b588"/></svg>`;
 function menu() {
   leave(); music('menu'); const m = load('match', null), ok = m && m.S && m.S.p && !m.M?.hot && HERO[m.S.p[0].hero];
