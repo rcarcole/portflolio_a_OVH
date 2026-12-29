@@ -92,6 +92,8 @@ function targets(S, p, c) {
   const f = c.tf || (() => true), e = foe(S, p).filter(f).map(ref), a = S.p[p].board.filter(f).map(ref);
   return { e, a, m: [...e, ...a], E: [...e, 'h' + (1 - p)], A: [...a, 'h' + p] }[c.tg];
 }
+/* lib: si solo valen esbirros propios, se puede jugar sin elegir ninguno */
+const sinObj = (S, p, c) => { const t = targets(S, p, c); return !t.length || !!c.lib && !foe(S, p).some(m => t.includes(ref(m))); };
 const cost = (S, p, h) => {
   const c = C[h.id], P = S.p[p]; let v = c.c + (h.mod || 0) - (h.id === 'sobre' ? 0 : P.disc);
   if (isT(h.id, 'Político') && !P.f1 && cnt(S, p, 'Político') > 1) v--;
@@ -113,7 +115,7 @@ function atkTargets(S, p) {
 }
 function legal(S) {
   const p = S.act, P = S.p[p], L = [];
-  for (const h of P.hand) if (canPlay(S, p, h)) { const t = targets(S, p, C[h.id]); if (t.length) for (const g of t) L.push({ t: 'play', u: h.u, g }); else L.push({ t: 'play', u: h.u }); }
+  for (const h of P.hand) if (canPlay(S, p, h)) { for (const g of targets(S, p, C[h.id])) L.push({ t: 'play', u: h.u, g }); if (sinObj(S, p, C[h.id])) L.push({ t: 'play', u: h.u }); }
   const at = atkTargets(S, p); for (const m of P.board) if (canAtk(m)) for (const g of at) L.push({ t: 'atk', u: m.u, g });
   if (canPow(S, p)) { const t = targets(S, p, HERO[P.hero]); if (t.length) for (const g of t) L.push({ t: 'pow', g }); else L.push({ t: 'pow' }); }
   return L;

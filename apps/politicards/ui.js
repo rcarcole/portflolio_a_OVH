@@ -121,7 +121,7 @@ function inspect(id, el, btn, mini) {
   const c = C[id], h = HERO[id]; insp.classList.remove('hpop'); insp.classList.toggle('mini', !!mini); linkFor(id, el);
   const bm = S && el.dataset.m && [...S.p[0].board, ...S.p[1].board].find(m => m.u === +el.dataset.m), sg = c ? synG(c, !!el.dataset.h) : '';
   if (mini) { insp.innerHTML = `<div class="gl"><b>${c.n}</b>: ${c.x}${S && el.dataset.h && NOW[id] ? `<br><b>Ahora</b>: ${NOW[id](S)}.` : ''}<br>Elige un objetivo marcado en rojo.</div>`; insp.hidden = false; const r = $('#s0').getBoundingClientRect(); insp.style.left = Math.max(8, (innerWidth - insp.offsetWidth) / 2) + 'px'; insp.style.top = r.top + r.height / 2 - insp.offsetHeight / 2 + 'px'; return; }
-  insp.innerHTML = (c ? cardH(id, { big: 1, s: bm?.sd, sil: bm && bm.sil, now: S && el.dataset.h ? NOW[id]?.(S) : bm?.fug && !bm.sil ? 'ya ha gastado su fuga' : '' }) + (bm ? whyBox(bm) : '') + gloss(bm && bm.sil ? 'censura a' : c.x, !!S && !!el.closest?.('#b1')) + sg : `<div class="gl"><b>${h.n}</b>. ${HINT[id]}.<br><b>${h.pn}</b>: ${h.px}</div>${S && el.closest?.('.side') ? advBox(el.closest('#s1') ? 1 - view : view) : ''}`) + (btn || '');
+  insp.innerHTML = (c ? cardH(id, { big: 1, s: bm?.sd, sil: bm && bm.sil, now: S && el.dataset.h ? NOW[id]?.(S) : bm?.fug && !bm.sil ? 'ya ha gastado su fuga' : '' }) + (bm ? whyBox(bm) : '') + gloss(bm && bm.sil ? 'censura a' : c.x, !!S && !!el.closest?.('#b1')) + sg : `<div class="gl"><b>${h.n}</b>. ${HINT[id]}.<br><b>${h.pn}</b>: ${h.px}${S && el.closest?.('.side') && S.p[el.closest('#s1') ? 1 - view : view].imm ? `<br><b>Inmune</b>: no recibe daño hasta su próximo turno.` : ''}</div>${S && el.closest?.('.side') ? advBox(el.closest('#s1') ? 1 - view : view) : ''}`) + (btn || '');
   insp.hidden = false; const r = el.getBoundingClientRect(), H = insp.offsetHeight, W = innerWidth;
   let x = r.right + 14, y = r.top + r.height / 2 - H / 2;
   if (h) { x = r.left + r.width / 2 - 125; y = r.top > innerHeight / 2 ? r.top - H - 10 : r.bottom + 14; }
@@ -206,7 +206,7 @@ const myTurn = () => S && !busy && !S.over && !S.vote && S.act === view && !(M.a
 function side(st, p, el) {
   const P = st.p[p], h = HERO[P.hero], me = p === view, go = me && myTurn() && canPow(st, p);
   el.innerHTML = `<div class="meta l">${me ? `<strong>${P.gold}/${P.maxg}</strong>Oro<div class="coins">${Array.from({ length: P.maxg }, (_, i) => `<i class="${i < P.gold ? 'on' : ''}"></i>`).join('')}</div>` : `<strong class="${P.hand.length >= MAXH ? 'full' : ''}">${P.hand.length}/${MAXH}</strong>en mano<div class="backs" id="hc${p}">${'<i></i>'.repeat(P.hand.length)}</div>`}</div>
-  <div class="ld ${h.s} ${P.imm ? 'imm' : ''} ${P.pres ? 'pres' : ''}" id="h${p}" data-r="h${p}" data-insp="${P.hero}"><div class="im">${art(P.hero)}</div><b>${Math.max(0, P.hp)}</b>${P.arm ? `<u>${P.arm}</u>` : ''}${adv(p).length ? '<em class="vt" title="Tiene ventajas de campaña">★</em>' : ''}</div>
+  <div class="ld ${h.s} ${P.imm ? 'imm' : ''} ${P.pres ? 'pres' : ''}" id="h${p}" data-r="h${p}" data-insp="${P.hero}"><div class="im">${art(P.hero)}</div>${P.imm ? `<i class="cup" style="--d:-${Math.round(performance.now() % 3200)}ms"></i><em class="inm">Inmune</em>` : ''}<b>${Math.max(0, P.hp)}</b>${P.arm ? `<u>${P.arm}</u>` : ''}${adv(p).length ? '<em class="vt" title="Tiene ventajas de campaña">★</em>' : ''}</div>
   <button class="pw ${h.s} ${go ? 'go' : ''}" ${P.pu || st.news === 'apagon' ? 'data-off' : ''} ${me ? 'data-pow' : ''} data-insp="${P.hero}"><s>${powCost(st, p)}</s>${h.pn}</button>
   <div class="deck" id="dk${p}" aria-hidden="true">${'<i></i>'.repeat(Math.min(3, Math.ceil(P.deck.length / 8)))}</div><div class="meta"><strong>${P.deck.length}</strong>${P.deck.length ? 'en mazo' : `<span class="full">Desgaste ${P.fat + 1}</span>`}<br>${me ? `<span class="mh ${P.hand.length >= MAXH ? 'full' : ''}">Mano ${P.hand.length}/${MAXH}</span>` : 'Oro ' + P.maxg}</div><div class="syn">${synH(st, p)}</div>`;
 }
@@ -551,7 +551,7 @@ async function playEv(evs) {
     else if (e.t === 'fat') { const own = M.ai && e.p === 0; pop('show', `<article class="majo"><h3>Desgaste</h3><p>${own ? 'No te quedan' : 'A ' + HERO[S.p[e.p].hero].n + ' no le quedan'} cartas en el mazo. Al intentar robar, ${own ? 'recibes' : 'recibe'} <b>${e.n} de daño</b>.</p><p>La próxima vez serán ${e.n + 1}.</p></article>`, innerWidth / 2, innerHeight * .45, set.fast ? 1300 : 2300, '--d:' + (set.fast ? 1.3 : 2.3) + 's'); sfx.gavel(); await wait(set.fast ? 2300 : 2100); }
     else if (e.t === 'dmg') { const m = mid(e.r); if (m) { pop('fl', '-' + e.n, Math.max(26, Math.min(innerWidth - 26, m[0])), m[1]); m[2].classList.remove('shake'); void m[2].offsetWidth; m[2].classList.add('shake'); const n = m[2].querySelector('.hp') || (!m[2].querySelector('u') && m[2].querySelector('b')); if (n) n.textContent = Math.max(0, +n.textContent - e.n); sfx.hit(); } }
     else if (e.t === 'heal') { const m = mid(e.r); if (m) pop('fl h', '+' + e.n, m[0], m[1]); sfx.heal(); await wait(220); }
-    else if (e.t === 'fx') { const m = mid(e.r); if (m) pop('fl x', e.x, Math.max(80, Math.min(innerWidth - 80, m[0])), m[1] - 14, 1100); await wait(230); }
+    else if (e.t === 'fx') { const m = mid(e.r); if (m) { pop('fl x', e.x, Math.max(80, Math.min(innerWidth - 80, m[0])), m[1] - 14, 1100); if (e.x === 'Inmune') m[2].querySelector('.cup')?.animate([{ scale: 1, filter: 'brightness(1)' }, { scale: 1.16, filter: 'brightness(2.2)', offset: .25 }, { scale: 1, filter: 'brightness(1)' }], { duration: 480, easing: 'ease-out' }); } await wait(230); }
     else if (e.t === 'atk') { const a = $('#m' + e.u); if (a) chant('m' + e.u, a.parentNode.id === 'b0' ? view : 1 - view, a.dataset.insp); back = await strike(e); }
     else if (e.t === 'die') { const m = $('#m' + e.u); if (m?.dataset.insp === 'rufete' && !cusd('rufete')) { await udef(m); if (id !== run || !$('#game')) return; } const ad = m && !cusd(m.dataset.insp) && ADIOS[m.dataset.insp]; if (ad) { bubble(m.id, [ad[0]]); sfx.talk(C[m.dataset.insp].n); m.classList.add('shake'); await wait(1500); if (id !== run || !$('#game')) return; } m && apunta('m' + e.u); m?.classList.add('dead'); sfx.die(); }
     else if (e.t === 'cast') { sfx.card(); if (e.id === 'reconquista') chantAll(e.p, 'jinete', 1900); if (e.id === 'mani') chantAll(e.p, 'pancarta', 1900); if (e.id === 'marea') setTimeout(() => { const x = $('#game') && near(e.p, 'pancarta'); if (x) bubble(x.id, LEMA0); }, set.fast ? 1100 : 1900); if (e.id === 'jarabe') reply('jarabe'); if (e.id === 'hemeroteca') setTimeout(() => $('#game') && bubble('h' + e.p, fresh('arch', ARCH)), 700); if (e.p !== view) { pop('show', cardH(e.id, { big: 1 }), innerWidth / 2, innerHeight * .44, set.fast ? 700 : 1300, '--d:' + (set.fast ? .7 : 1.3) + 's'); $('#say').textContent = 'El rival juega ' + C[e.id].n; await wait(1150); } if (e.sp) sfx.gavel(); }
@@ -610,7 +610,7 @@ async function aiTurn() {
 let drag = null;
 function arrow(a, b) { const s = $('#arrow'); if (!a) { s.style.display = 'none'; return; } s.style.display = 'block'; s.firstElementChild.setAttribute('d', `M${a[0]} ${a[1]}Q${(a[0] + b[0]) / 2} ${Math.min(a[1], b[1]) - 50} ${b[0]} ${b[1]}`); s.lastElementChild.setAttribute('cx', b[0]); s.lastElementChild.setAttribute('cy', b[1]); }
 function choose(el) {
-  if (el.dataset.h) { const h = S.p[view].hand.find(x => x.u === +el.dataset.h); if (!h) return null; if (!canPlay(S, view, h)) return { no: whyNot(h) }; return { k: 'hand', u: h.u, g: targets(S, view, C[h.id]) }; }
+  if (el.dataset.h) { const h = S.p[view].hand.find(x => x.u === +el.dataset.h); if (!h) return null; if (!canPlay(S, view, h)) return { no: whyNot(h) }; return { k: 'hand', u: h.u, g: targets(S, view, C[h.id]), lib: sinObj(S, view, C[h.id]) }; }
   if (el.dataset.m) { const m = S.p[view].board.find(x => x.u === +el.dataset.m); if (!m) return null; if (!canAtk(m)) return { no: C[m.id].nk && !m.sil ? 'Es un edificio: no puede atacar' : m.fz ? 'Está imputado: este turno no ataca' : m.a < 1 ? 'No tiene Ataque' : m.at ? 'Ya ha atacado' : 'Acaba de llegar: ataca el próximo turno' }; return { k: 'min', u: m.u, g: atkTargets(S, view) }; }
   if (el.dataset.pow !== undefined) { if (!canPow(S, view)) return { no: S.news === 'apagon' ? 'Hay apagón: sin poderes' : S.p[view].pu ? 'Ya lo has usado este turno' : S.p[view].gold < powCost(S, view) ? 'Te falta Oro' : 'Ahora no tiene objetivo' }; return { k: 'pow', g: targets(S, view, HERO[S.p[view].hero]) }; }
 }
@@ -661,7 +661,7 @@ document.addEventListener('pointerup', e => {
   if (d?.held) return unspect();
   if (d?.on) {
     if (!sel) return; const x = e.clientX, y = e.clientY, r = objetivo(x, y); if (r) return fire(r);
-    if (sel.k === 'hand' && !sel.g.length && !document.elementFromPoint(x, y)?.closest('#hand,#s0,.tools,.strip')) { document.querySelector('#lleva')?.remove(); return fire(); }
+    if (sel.k === 'hand' && sel.lib && !document.elementFromPoint(x, y)?.closest('#hand,#s0,.tools,.strip' + (sel.g.length ? ',[data-r],.mid button' : ''))) { document.querySelector('#lleva')?.remove(); return fire(); }
     sel = null; return mark();
   }
   if (d?.nope || e.target.closest?.('.mid button,.tools,.strip,#playit,#back,[data-syn]')) return; toca(pickEl(e.target));
@@ -670,7 +670,7 @@ document.addEventListener('pointerup', e => {
 function toca(el) {
   if (sel) { sel = null; mark(); } if (!el) return unspect(); const c = myTurn() ? choose(el) : null;
   if (c?.k === 'pow' && !c.g.length) { sel = c; return fire(); }
-  const p = !c ? '' : c.no || (c.k === 'hand' ? c.g.length ? 'Arrástrala hasta su objetivo' : 'Arrástrala a la mesa para jugarla' : c.k === 'min' ? 'Arrástralo hasta un enemigo para atacar' : 'Arrastra el poder hasta su objetivo');
+  const p = !c ? '' : c.no || (c.k === 'hand' ? c.g.length ? c.lib ? 'Arrástrala hasta un esbirro tuyo o suéltala en la mesa para no devolver ninguno' : 'Arrástrala hasta su objetivo' : 'Arrástrala a la mesa para jugarla' : c.k === 'min' ? 'Arrástralo hasta un enemigo para atacar' : 'Arrastra el poder hasta su objetivo');
   if (el.dataset.insp) inspect(el.dataset.insp, el, p && `<div class="gl pista">${p}.</div>`);
 }
 /* con teclado se sigue eligiendo con Intro: primero la carta y luego el objetivo */
@@ -682,7 +682,7 @@ function tap(el) {
   if (same) { sel = null; unspect(); return mark(); }
   sel = c && !c.no ? c : null; mark(); if (c?.no) tip(el, c.no);
   if (sel?.k === 'pow' && !sel.g.length) return fire();
-  if (el.dataset.insp && sel?.k !== 'min') { inspect(el.dataset.insp, el, sel?.k === 'hand' && !sel.g.length ? '<button class="btn" id="playit">Jugar</button>' : '', sel?.k === 'hand' && sel.g.length); const b = $('#playit'); if (b) b.onclick = () => fire(); } else unspect();
+  if (el.dataset.insp && sel?.k !== 'min') { inspect(el.dataset.insp, el, sel?.k === 'hand' && sel.lib ? `<button class="btn" id="playit">${sel.g.length ? 'Jugar sin devolver' : 'Jugar'}</button>` : '', sel?.k === 'hand' && sel.g.length); const b = $('#playit'); if (b) b.onclick = () => fire(); } else unspect();
   if (sel) foresee(sel);
 }
 document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && sel?.g.length && !drag && $('#game') && modal.hidden) return hoverT(e.target); if (e.pointerType !== 'mouse' || sel || drag || !$('#game') || !modal.hidden) return; if (e.target.closest?.('.strip [data-l]')) return; const el = e.target.closest?.('[data-insp]'); if (!el) return unspect(); inspect(el.dataset.insp, el); nofc(); if (el.dataset.h && myTurn()) foresee(choose(el)); });
