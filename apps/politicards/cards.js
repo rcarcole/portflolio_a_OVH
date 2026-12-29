@@ -6,7 +6,7 @@ card('ardilla', 'Alviso Fiestas', 'D', 'Político', 2, 3, 3, 'Último escándalo
 card('hbtu', 'Un Tío Blanco Etcétera', 'D', 'Influencer', 2, 1, 5, 'Bloquear.', { bl: 1 });
 card('blanque', 'Javi Blanque', 'D', 'Medio', 2, 2, 2, 'Primera medida: inflige 1 de daño a un enemigo.', { tg: 'E', bc: (S, p, m, g) => hit(S, g, 1) });
 card('wsf', 'Wall Street Fighter', 'D', 'Influencer', 2, 2, 2, 'Último escándalo: roba una carta.', { dr: (S, p) => draw(S, p), v: 1.5 });
-card('rayos', 'Juan Rayos', 'D', 'Tertuliano', 3, 2, 4, 'Primera medida: la próxima carta que juegues este turno cuesta 2 menos.', { bc: (S, p) => { S.p[p].disc = 2; } });
+card('rayos', 'Juan Rayos', 'D', 'Tertuliano', 3, 2, 4, 'Primera medida: roba una carta. La próxima carta que juegues este turno cuesta 2 menos.', { bc: (S, p) => { S.p[p].disc = 2; draw(S, p); } });
 card('rosca', 'Ana Rosca', 'D', 'Medio', 3, 3, 3, 'Primera medida: censura a un esbirro.', { tg: 'm', bc: (S, p, m, g) => silence(S, mOf(S, g)) });
 card('tallado', 'Miguel Tallado', 'D', 'Político', 3, 3, 2, 'Primera medida: inflige 2 de daño a un esbirro enemigo.', { tg: 'e', bc: (S, p, m, g) => hit(S, g, 2) });
 card('titan', 'Iván Espinoso', 'D', 'Político', 3, 4, 5, 'Primera medida: inflige 2 de daño a tu líder.', { bc: (S, p) => hit(S, 'h' + p, 2), r: 'Nox llegó a las elecciones de Castilla y León de marzo entre purgas internas de miembros destacados.' });
@@ -31,7 +31,7 @@ card('loldo', 'Loldo', 'I', 'Político', 2, 3, 3, 'Corrupción. Último escánda
 card('ruis', 'Xavier Ruis', 'I', 'Medio', 2, 1, 5, 'Bloquear.', { bl: 1 });
 card('toni', 'Toni el Maestro', 'I', 'Tertuliano', 2, 2, 2, 'Primera medida: inflige 1 de daño a un enemigo.', { tg: 'E', bc: (S, p, m, g) => hit(S, g, 1) });
 card('rufete', 'Gabriel Rufete', 'I', 'Político', 2, 2, 2, 'Último escándalo: roba una carta.', { dr: (S, p) => draw(S, p), v: 1.5, r: 'Los carteles de Rufián desaparecían de las farolas y se revendían en Wallapop por hasta 200 euros. ERC sacó 11 escaños.' });
-card('colada', 'Ada Colada', 'I', 'Político', 3, 3, 4, 'Primera medida: la próxima carta que juegues este turno cuesta 2 menos.', { bc: (S, p) => { S.p[p].disc = 2; }, r: 'El Frente Amplio de Ada Colau obtuvo 10 escaños el 29N, por detrás de ERC.' });
+card('colada', 'Ada Colada', 'I', 'Político', 3, 3, 4, 'Primera medida: roba una carta. La próxima carta que juegues este turno cuesta 2 menos.', { bc: (S, p) => { S.p[p].disc = 2; draw(S, p); }, r: 'El Frente Amplio de Ada Colau obtuvo 10 escaños el 29N, por detrás de ERC.' });
 card('silvan', 'Silvan Hincha', 'I', 'Medio', 3, 3, 3, 'Primera medida: censura a un esbirro.', { tg: 'm', bc: (S, p, m, g) => silence(S, mOf(S, g)) });
 card('patxi', 'Patxi Lopazo', 'I', 'Político', 3, 3, 2, 'Primera medida: inflige 2 de daño a un esbirro enemigo.', { tg: 'e', bc: (S, p, m, g) => hit(S, g, 2) });
 card('paje', 'Emiliano Paje', 'I', 'Político', 3, 4, 5, 'Primera medida: inflige 2 de daño a tu líder.', { bc: (S, p) => hit(S, 'h' + p, 2), r: 'García-Page fue la voz crítica interna del PSAE durante la legislatura. En diciembre no había anunciado candidatura a la sucesión.' });
@@ -85,9 +85,9 @@ card('felipe360', 'Felipex360', 'I', 'Influencer', 3, 3, 3, 'Primera medida: inf
 card('alan', 'Alan Barrizal', 'I', 'Tertuliano', 2, 2, 3, 'Primera medida: si tienes otro Tertuliano en la mesa, roba una carta.', { t2: 'Influencer', bc: (S, p) => { if (cnt(S, p, 'Tertuliano') > 1) draw(S, p); } });
 card('conseguiras', 'Cristine Conseguirás', 'I', 'Tertuliano', 4, 3, 4, 'Primera medida: inflige 1 de daño a todos los esbirros enemigos.', { bc: (S, p) => foe(S, p).forEach(m => hit(S, ref(m), 1)) });
 card('alfonsi', 'Alfonsi lo Alza', 'I', 'Tertuliano', 3, 3, 3, 'Último escándalo: inflige 1 de daño a un enemigo aleatorio.', { dr: (S, p) => { const t = rfoe(S, p, 1); if (t) hit(S, t, 1); }, v: .6 });
-card('cm', 'Community manager', 'N', 'Influencer', 2, 2, 3, '', { q: 'Perdón, cuenta equivocada' });
+card('cm', 'Community manager', 'N', 'Influencer', 2, 2, 2, 'Primera medida: roba una carta.', { bc: (S, p) => draw(S, p), q: 'Perdón, cuenta equivocada' });
 card('andorra', 'Streamer de Andorra', 'N', 'Influencer', 4, 4, 4, 'Primera medida: añade un Sobre a tu mano.', { bc: (S, p) => give(S, p, 'sobre'), q: 'Me vine por la montaña' });
-card('corresponsal', 'Corresponsal bajo la lluvia', 'N', 'Medio', 2, 3, 3, '', { q: 'Aquí, como ven, llueve' });
+card('corresponsal', 'Corresponsal bajo la lluvia', 'N', 'Medio', 2, 2, 3, 'Primera medida: roba una carta.', { bc: (S, p) => draw(S, p), q: 'Aquí, como ven, llueve' });
 card('informativos', 'Director de informativos', 'N', 'Medio', 4, 4, 5, 'Primera medida: añade a tu mano una maniobra aleatoria de tu bando.', { bc: (S, p) => give(S, p, pick(sideCards(HERO[S.p[p].hero].s).filter(i => C[i].sp))), q: 'Abrimos con lo nuestro' });
 /* ===== Fichajes: solo entran en el mazo base de su líder (ver SWAP) ===== */
 card('calvo', 'Carmen Calvario', 'I', 'Político', 3, 3, 4, 'Primera medida: cada jugador añade un Sobre a su mano.', { nw: 1, bc: (S, p) => { give(S, p, 'sobre'); give(S, 1 - p, 'sobre'); } });
@@ -96,7 +96,7 @@ card('illa', 'Salvador Silla', 'I', 'Político', 4, 2, 5, 'Bloquear. Al final de
 card('errejon', 'Íñigo Milhouse', 'I', 'Político', 3, 2, 3, 'Primera medida: otorga +1/+1 a otros 2 esbirros aliados aleatorios.', { nw: 1, bc: (S, p, m) => shuffle(S.p[p].board.filter(o => o !== m)).slice(0, 2).forEach(o => buff(S, o, 1, 1)) });
 card('sidi', 'Tesh Cedé', 'I', 'Político', 2, 2, 3, 'Primera medida: si tu rival tiene más esbirros que tú en la mesa, obtiene +1/+2.', { nw: 1, bc: (S, p, m) => { if (foe(S, p).length > S.p[p].board.length) buff(S, m, 1, 2); } });
 card('pol', 'Pol Cuellicorto', 'I', 'Influencer', 2, 2, 3, 'Primera medida: si tienes otro Influencer en la mesa, roba una carta.', { nw: 1, bc: (S, p) => { if (cnt(S, p, 'Influencer') > 1) draw(S, p); } });
-card('echenique', 'Pablo Echapique', 'I', 'Político', 3, 3, 4, 'Al final de tu turno, inflige 1 de daño al líder enemigo.', { nw: 1, end: (S, p) => hit(S, 'h' + (1 - p), 1), v: 1.5 });
+card('echenique', 'Pablo Echapique', 'I', 'Político', 3, 3, 4, 'Primera medida: roba una carta. Al final de tu turno, inflige 1 de daño al líder enemigo.', { nw: 1, bc: (S, p) => draw(S, p), end: (S, p) => hit(S, 'h' + (1 - p), 1), v: 1.5 });
 card('labordeta', 'José Antonio Mochileta', 'I', 'Político', 4, 3, 4, 'Primera medida: devuelve a la mano de su dueño un esbirro enemigo que cueste 3 o menos.', { nw: 1, tg: 'e', tf: m => C[m.id].c <= 3, bc: (S, p, m, g) => { ev(S, { t: 'fx', r: g, x: '¡Devuelto!' }); bounce(S, g); }, r: 'José Antonio Labordeta, cantautor y diputado de la Chunta, murió en 2010. En 2003 mandó «a la mierda» a la bancada del PAPE.' });
 card('marea', 'Marea feminista', 'I', 'Evento', 3, 0, 0, 'Invoca dos Pancartas 1/2. Después, otorga +1/+1 a todas tus Pancartas de la mesa.', { nw: 1, ok: (S, p) => S.p[p].board.length < MAXB, fn: (S, p) => { summon(S, p, 'pancarta'); summon(S, p, 'pancarta'); S.p[p].board.filter(m => m.id === 'pancarta').forEach(m => buff(S, m, 1, 1)); } });
 card('jarabe', 'Jarabe democrático', 'I', 'Evento', 2, 0, 0, 'Inflige 4 de daño al líder enemigo y 2 a tu líder.', { nw: 1, fn: (S, p) => { hit(S, 'h' + (1 - p), 4); hit(S, 'h' + p, 2); }, r: 'Iglesias llamó así a los escraches en 2013. En 2020, ya vicepresidente, dijo que contribuyen a la crispación.' });

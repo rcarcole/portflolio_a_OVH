@@ -564,7 +564,12 @@ async function playEv(evs) {
   }
   if (back) await back(); else if (prev === 'dmg') await wait(300);
 }
-function store() { if (M?.net) return; save('match', M && S && !S.over ? { M, S: snap(S), view } : null); }
+/* cuánto se juega contra la máquina: se avisa al empezar, al salir y al acabar. Solo en la web publicada (RED.hay) */
+let rato = 0;
+const crono = () => { const t = Date.now(); if (M?.pid) M.seg = (M.seg || 0) + Math.min(t - rato, 120e3) / 1000; rato = t; };
+function informa(fin = '') { if (!RED.hay || !M?.pid || M.net || !S) return; crono(); RED.apunta({ id: M.pid, nombre: mote(), modo: M.camp ? 'campaña' : 'rápida', lider: S.p[0].hero, rival: S.p[1].hero, nivel: M.lvl || 0, etapa: M.st || 0, seg: M.seg, fin }); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) rato = Date.now(); else if (M?.pid && S && !S.over) { informa(); store(); } });
+function store() { if (M?.net) return; crono(); save('match', M && S && !S.over ? { M, S: snap(S), view } : null); }
 /* reproduce las tandas en orden, una detrás de otra */
 const play = evs => new Promise(ok => { evs.ok = ok; Q.push(evs); live(); pump(); });
 async function pump() {
@@ -711,7 +716,7 @@ modal.addEventListener('pointerdown', () => { const t = $('#tl'); if (t && !t.hi
 const okDeck = (h, d) => { const ok = new Set(POOL(HERO[h].s)); return d.map(c => ok.has(c) ? c : HERO[h].s === 'D' ? 'indalecio' : 'alan'); };
 const deckOf = h => decks[h]?.length === DECK ? okDeck(h, decks[h]) : autoDeck(h); if (camp) camp.deck = okDeck(camp.h, camp.deck);
 function start(a, b, m, S0) {
-  run++; Q = []; cur = null; hand0(null); close(); M = { ...m, motivo: 0, log: [], names: {}, said: {} }; view = 0; sel = null; busy = false; seen = new Set(); S = S0 || newGame(a, b); shell(); render(); music('game', 1);
+  run++; Q = []; cur = null; hand0(null); close(); M = { ...m, motivo: 0, pid: 0, seg: 0, log: [], names: {}, said: {} }; view = 0; sel = null; busy = false; seen = new Set(); S = S0 || newGame(a, b); shell(); render(); music('game', 1);
   const mull = (p, out = new Set(), end) => {
     hand0(() => mull(p, out, end)); view = p; const hs = () => S.p[p].hand.filter(h => h.id !== 'sobre');
     const cell = h => `${cardH(h.id)}<span class="tx">${bold(C[h.id].x) || 'Sin efecto.'}</span>`;
@@ -758,8 +763,8 @@ async function intro() {
   } finally { removeEventListener('keydown', key, true); V.remove(); G?.classList.remove('hidn'); }
 }
 const $$ld = () => ['#h0', '#h1'].forEach((s, i) => $(s)?.animate([{ transform: 'scale(2.3)', opacity: 0 }, { transform: 'scale(2.3)', opacity: 1, offset: .3 }, { transform: 'scale(.94)', offset: .82 }, { transform: 'none' }], { duration: 620, delay: 90 + i * 70, fill: 'backwards', easing: 'cubic-bezier(.4,0,.6,1)' }));
-async function begin(m) { const id = run; close(); view = 0; if (m) M.frena = []; const e = m ? pasoRed(m) : step(() => startTurn(S)); busy = true; store(); await intro(); if (id !== run) return; const pl = play(e); if (M.frena) { const L = M.frena; M.frena = null; L.forEach(deRed); } await pl; if (id !== run || playing()) return; busy = false; render(); settle(); }
-function resume(o) { run++; Q = []; cur = null; hand0(null); close(); M = o.M; S = o.S; S.ev = []; view = o.view; sel = null; busy = false; seen = new Set(); shell(); render(); music('game', 1); settle(); }
+async function begin(m) { const id = run; close(); view = 0; if (m) M.frena = []; const e = m ? pasoRed(m) : step(() => startTurn(S)); busy = true; if (!M.net) { M.pid = Array.from(crypto.getRandomValues(new Uint8Array(10)), n => n.toString(16).padStart(2, '0')).join(''); rato = Date.now(); informa(); } store(); await intro(); if (id !== run) return; const pl = play(e); if (M.frena) { const L = M.frena; M.frena = null; L.forEach(deRed); } await pl; if (id !== run || playing()) return; busy = false; render(); settle(); }
+function resume(o) { run++; rato = Date.now(); Q = []; cur = null; hand0(null); close(); M = o.M; S = o.S; S.ev = []; view = o.view; sel = null; busy = false; seen = new Set(); shell(); render(); music('game', 1); settle(); }
 
 /* ---------- final: escrutinio y dos periódicos para un mismo hecho ---------- */
 const low = (n, x) => n ? `${n}, ${x}` : 'ninguno';
@@ -784,7 +789,7 @@ function rinde() { if (!S || S.over) return close(); run++; Q = []; cur = null; 
 /* el líder vencido se despide con algo que dijo de verdad; un toque pasa a los periódicos */
 function finish() {
   if (!M.net) save('match', null); unspect(); aviso(''); const tie = S.over === 3, w = tie ? 0 : S.over - 1, l = 1 - w, won = !tie && w === 0;
-  if (M.ai && !M.net) { won ? rec.w++ : rec.l++; save('rec', rec); }
+  if (M.ai && !M.net) { won ? rec.w++ : rec.l++; save('rec', rec); informa(M.motivo ? 'rinde' : tie ? 'empate' : won ? 'gana' : 'pierde'); }
   music('fin'); if (!set.mute && audio()) MUS.once(won ? 'gana' : 'pierde', ac, Math.max(mvol(), .32));
   if (won) for (let i = 0; i < 46; i++) pop('conf', '', Math.random() * innerWidth, 0, 4600, `top:-30px;--dx:${Math.random() * 160 - 80}px;animation-delay:${Math.random()}s;background:${pick(['#fff', '#fff', '#f3d6a0', '#f6b72e'])}`);
   const id = run, h = tie ? 0 : S.p[l].hero, q = h && (cusd(h) ? ['Me has vencido.'] : DESPEDIDA[h]); if (!h || !$('#game')) return papeles(tie, w, l, won);
@@ -983,9 +988,11 @@ setInterval(() => {
 }, 250);
 /* en línea se pide un nombre o mote, nada más */
 const mote = () => load('nombre', '');
-function pideNombre(sigue, vuelve = menu) {
-  leave(); app.innerHTML = `<div class="page"><header><h2>¿Cómo te llamas?</h2><button class="btn alt" id="bk">Volver</button></header><div class="mjs"><section><h3>Tu nombre o mote</h3><form id="nf"><input id="ni" maxlength="20" autocomplete="nickname" aria-label="Tu nombre o mote" aria-describedby="nx"><button class="btn">Seguir</button></form></section></div></div>`;
-  const i = $('#ni'); i.value = mote(); i.focus(); $('#bk').onclick = vuelve; $('#nf').onsubmit = e => { e.preventDefault(); const n = i.value.replace(/\s+/g, ' ').trim(); if (!n) return i.focus(); save('nombre', n); sigue(); };
+/* contra la máquina se pide una vez y se puede saltar */
+const conMote = f => () => !RED.hay || mote() || load('sinmote', 0) ? f() : pideNombre(f, menu, 1);
+function pideNombre(sigue, vuelve = menu, salta) {
+  leave(); app.innerHTML = `<div class="page"><header><h2>¿Cómo te llamas?</h2><button class="btn alt" id="bk">Volver</button></header><div class="mjs"><section><h3>Tu nombre o mote</h3><form id="nf"><input id="ni" maxlength="20" autocomplete="nickname" aria-label="Tu nombre o mote" aria-describedby="nx"><button class="btn">Seguir</button></form>${salta ? '<button class="btn alt" id="nn">Ahora no</button>' : ''}</section></div></div>`;
+  if (salta) $('#nn').onclick = () => { save('sinmote', 1); sigue(); }; const i = $('#ni'); i.value = mote(); i.focus(); $('#bk').onclick = vuelve; $('#nf').onsubmit = e => { e.preventDefault(); const n = i.value.replace(/\s+/g, ' ').trim(); if (!n) return i.focus(); save('nombre', n); sigue(); };
 }
 function multi() {
   if (!mote()) return pideNombre(multi); const g = RED.guardada(); leave(); app.innerHTML = `<div class="page">${CRUZ}<header><h2>Multijugador</h2></header><p>Juega contra otra persona, cada uno desde su aparato. Los <button class="link en" id="mfo">nombres y fotos</button> que hayas cambiado solo los ves tú.</p><p>Juegas como <b id="mn"></b>. <button class="link" id="mn1">Cambiar</button></p>${g ? '<p><button class="btn" id="mv0">Volver a la partida en línea</button></p>' : ''}<div class="mjs"><section><h3>Invitar a alguien</h3><p>Eliges líder y te damos un enlace para enviárselo.</p><button class="btn" id="mc">Crear partida</button></section><section><h3>Tengo un código</h3><p>Si te han enviado un enlace, basta con abrirlo.</p><form id="mf"><input id="mi" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="ABC234" aria-label="Código de la partida"><button class="btn">Entrar</button></form></section></div></div>`;
@@ -1004,7 +1011,7 @@ function salaEspera(aun) {
 
 /* ---------- pantallas ---------- */
 /* red: se cambia de pantalla sin salir de la partida en línea */
-function leave(red) { if (M?.net && red !== true) { RED.di({ t: 'rinde' }); RED.cierra(); } aviso(''); run++; Q = []; cur = null; hand0(null); busy = false; sel = null; noDrag(); S = null; M = null; close(); unspect(); arrow(); fx.innerHTML = habla.innerHTML = ''; app.scrollTop = 0; }
+function leave(red) { if (M?.pid && S && !S.over) informa(); if (M?.net && red !== true) { RED.di({ t: 'rinde' }); RED.cierra(); } aviso(''); run++; Q = []; cur = null; hand0(null); busy = false; sel = null; noDrag(); S = null; M = null; close(); unspect(); arrow(); fx.innerHTML = habla.innerHTML = ''; app.scrollTop = 0; }
 const CONGRESO = `<svg viewBox="0 0 400 200" aria-hidden="true"><path d="M20 200V86h360v114z" fill="#ead9b8"/><path d="M290 86h90v114h-90z" fill="#d6c094"/><path d="M12 78h376v10H12z" fill="#f6ead0"/><path d="M96 78L200 26l104 52z" fill="#f6ead0"/><path d="M118 74l82-41 82 41z" fill="#d6c094"/>${[106, 140, 174, 208, 242, 276].map(x => `<path d="M${x} 90h18v96h-18z" fill="#fff8e6"/><path d="M${x + 11} 90h7v96h-7z" fill="#dcc89f"/><path d="M${x - 3} 88h24v7h-24zM${x - 3} 184h24v6h-24z" fill="#f6ead0"/>`).join('')}${[34, 66, 322, 354].map(x => `<path d="M${x} 104h18v30h-18zM${x} 148h18v32h-18z" fill="#7d9bb0"/>`).join('')}<path d="M200 26V2" stroke="#8a6a3c" stroke-width="3"/><path d="M201 3h30v18h-30z" fill="#d62f3e"/><path d="M201 8h30v8h-30z" fill="#f6b72e"/><path d="M80 200l12-10h216l12 10z" fill="#c9b588"/></svg>`;
 function menu() {
   leave(); music('menu'); const m = load('match', null), ok = m && m.S && m.S.p && !m.M?.hot && HERO[m.S.p[0].hero];
@@ -1012,8 +1019,8 @@ function menu() {
   const mu = () => { $('#n11').innerHTML = ico(set.mute ? 'mute' : 'snd') + `<span>${set.mute ? 'Sonido: no' : 'Sonido: sí'}</span>`; $('#n11').setAttribute('aria-pressed', !!set.mute); }; mu();
   $('#n11').onclick = () => { set.mute = !set.mute; save('set', set); mu(); set.mute ? MUS.stop() : wake(); };
   if (ok) $('#n0').onclick = () => resume(m); if (RED.hay) $('#n12').onclick = () => multi();
-  $('#n1').onclick = campMap; $('#n9').onclick = musicDlg; if ($('#n10')) $('#n10').onclick = () => rec.last ? oath(rec.last) : heroSel('¿Quién toma posesión?', oath); $('#n4').onclick = () => deckEd(); $('#n5').onclick = hemer; $('#n7').onclick = () => custom(); $('#n8').onclick = styles; $('#n6').onclick = help;
-  $('#n2').onclick = rapida;
+  $('#n1').onclick = conMote(campMap); $('#n9').onclick = musicDlg; if ($('#n10')) $('#n10').onclick = () => rec.last ? oath(rec.last) : heroSel('¿Quién toma posesión?', oath); $('#n4').onclick = () => deckEd(); $('#n5').onclick = hemer; $('#n7').onclick = () => custom(); $('#n8').onclick = styles; $('#n6').onclick = help;
+  $('#n2').onclick = conMote(rapida);
 }
 /* ---------- partida rápida: tu líder sale al centro y, en la otra mitad, eliges rival ---------- */
 const niveles = () => `<div class="chips" role="group" aria-label="Dificultad">${['Tertulia', 'Congreso', 'Tribunal Supremo'].map((n, i) => `<button data-l="${i}" aria-pressed="${set.lvl === i}">${n}: ${['fácil', 'normal', 'difícil'][i]}</button>`).join('')}</div>`;

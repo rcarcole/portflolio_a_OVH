@@ -24,6 +24,8 @@ const RED = (() => {
     guardada: aqui => cajon(() => lee(sessionStorage)) || (aqui ? null : cajon(() => lee(localStorage))),
     crea: (nombre, hero, deck, f) => empieza({ t: 'crea', nombre, hero, deck }, f), entra: (nombre, sala, hero, deck, f) => empieza({ t: 'entra', nombre, sala, hero, deck }, f),
     vuelve(f) { const d = RED.guardada(); if (!d) return false; cierra(false); oye = f; llave = d; abre(); return true; },
+    /* aviso de partida contra la máquina. Si no hay conexión, se pierde y no pasa nada */
+    apunta(d) { if (window.PC_SERVIDOR) try { fetch(window.PC_SERVIDOR.replace(/^ws/, 'http').replace(/\/?$/, '/partida'), { method: 'POST', mode: 'no-cors', keepalive: true, body: JSON.stringify(d) }).catch(() => { }); } catch { } },
     di(m) { if (w?.readyState !== 1) return false; w.send(JSON.stringify(m)); return true; }
   };
 })();
