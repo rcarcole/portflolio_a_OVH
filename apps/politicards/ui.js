@@ -188,9 +188,9 @@ const synInfo = (p, focus) => `<div class="syl">${TYPES.map(t => [t, p === undef
   return `<section class="${n > 1 ? 'on' : n === 0 ? 'off' : ''}"><h3>${SYN[t][0]}${n >= 0 ? ` <span>${n}/3</span>` : ''}</h3><small>${t === 'Medio' ? 'Medios' : t + 's'}</small><div>${line(2)}${line(3)}</div></section>`; }).join('')}</div>`;
 
 /* ---------- tablero ---------- */
-function layout() { const g = $('#game'); if (!g) return; const W = g.clientWidth, H = g.clientHeight - (W <= 560 ? 42 + 48 : 0), u = Math.max(46, Math.min((W - 22) / 5.45, (H - 34 - (W <= 700 ? 50 : 0)) / 7.3, 150)), root = document.documentElement; root.style.setProperty('--u', u + 'px'); root.style.setProperty('--hw', Math.min(u * 1.45, u + Math.max(0, H - 34 - (W <= 700 ? 50 : 0) - 7.3 * u) * .5) + 'px'); g.classList.toggle('sm', u < 84); if (S) hand(S); }
+function layout() { const g = $('#game'); if (!g) return; const W = g.clientWidth, H = g.clientHeight - (W <= 560 ? 42 + 48 : 0), f = W <= 560 ? 7.94 : 7.82, u = Math.max(46, Math.min((W - 22) / 5.45, (H - 34 - (W <= 700 ? 50 : 0)) / f, 150)), root = document.documentElement; root.style.setProperty('--u', u + 'px'); root.style.setProperty('--hw', Math.min(u * 1.45, u + Math.max(0, H - 34 - (W <= 700 ? 50 : 0) - f * u) * .5) + 'px'); g.classList.toggle('sm', u < 84); if (S) hand(S); }
 function shell() {
-  app.innerHTML = `<div id="game"><div class="side" id="s1"></div><div class="bd" id="b1"></div><div class="mid"><button class="news" id="news"></button><button class="poll" id="poll" aria-label="Ver el Congreso">${hemiSvg('hm')}</button><button class="btn end" id="end">Fin de turno</button></div><div class="bd" id="b0"></div><div style="width:100%"><div class="side" id="s0"></div><div class="hand" id="hand"></div></div><div class="strip" id="strip"></div><div class="tools"><button id="td" aria-label="Menú" aria-expanded="false" aria-controls="tl"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="5" r="2.3"/><circle cx="12" cy="12" r="2.3"/><circle cx="12" cy="19" r="2.3"/></svg></button><div id="tl" hidden>${[['th', 'log', 'Historial'], ['tn', 'note', 'Música'], ['tm', set.mute ? 'mute' : 'snd', set.mute ? 'Sonido: no' : 'Sonido: sí'], ['tf', 'ff', set.fast ? 'Rápido: sí' : 'Rápido: no'], ...(M.camp ? [] : [['tr', 'redo', 'Revancha']]), ...(M.net ? [] : [['tg', 'flag', 'Rendirse']]), ['tx', M.net ? 'flag' : 'x', M.net ? 'Rendirse' : 'Salir']].map(([i, k, t]) => `<button id="${i}">${ico(k)}<span>${t}</span></button>`).join('')}</div></div></div>`;
+  app.innerHTML = `<div id="game"><div class="rmano" id="hc${1 - view}" aria-hidden="true"></div><div class="side" id="s1"></div><div class="bd" id="b1"></div><div class="mid"><button class="news" id="news"></button><button class="poll" id="poll" aria-label="Ver el Congreso">${hemiSvg('hm')}</button><button class="btn end" id="end">Fin de turno</button></div><div class="bd" id="b0"></div><div style="width:100%"><div class="side" id="s0"></div><div class="hand" id="hand"></div></div><div class="strip" id="strip"></div><div class="tools"><button id="td" aria-label="Menú" aria-expanded="false" aria-controls="tl"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="5" r="2.3"/><circle cx="12" cy="12" r="2.3"/><circle cx="12" cy="19" r="2.3"/></svg></button><div id="tl" hidden>${[['th', 'log', 'Historial'], ['tn', 'note', 'Música'], ['tm', set.mute ? 'mute' : 'snd', set.mute ? 'Sonido: no' : 'Sonido: sí'], ['tf', 'ff', set.fast ? 'Rápido: sí' : 'Rápido: no'], ...(M.camp ? [] : [['tr', 'redo', 'Revancha']]), ...(M.net ? [] : [['tg', 'flag', 'Rendirse']]), ['tx', M.net ? 'flag' : 'x', M.net ? 'Rendirse' : 'Salir']].map(([i, k, t]) => `<button id="${i}">${ico(k)}<span>${t}</span></button>`).join('')}</div></div></div>`;
   const tl = $('#tl'), td = $('#td'), tog = v => { tl.hidden = v ?? !tl.hidden; td.setAttribute('aria-expanded', !tl.hidden); if (!tl.hidden) tl.querySelector('button').focus({ preventScroll: true }); };
   td.onclick = e => { e.stopPropagation(); tog(); }; $('#game').addEventListener('pointerdown', e => { if (!tl.hidden && !e.target.closest('.tools')) tog(true); }, true); tl.onkeydown = e => { if (e.key === 'Escape') { tog(true); td.focus(); } };
   const go = (id, f) => { if ($(id)) $(id).onclick = () => { tog(true); f(); }; }, lab = (id, k, t) => { $(id).innerHTML = ico(k) + `<span>${t}</span>`; };
@@ -206,12 +206,20 @@ function shell() {
   layout();
 }
 const myTurn = () => S && !busy && !S.over && !S.vote && S.act === view && !(M.ai && S.act === 1);
+/* dorso de las cartas: siempre con el color y el nombre del partido del líder, sea cual sea el rival */
+const PARTIDO = { pedro: ['dI', 'PSAE'], yoli: ['dR', 'Restar'], ione: ['dM', 'Pudimos'], tabernero: ['dM', 'Pudimos'], mariscal: ['dV', 'Nox'], mariano: ['dD', 'PAPE'], rojas: ['dD', 'PAPE'], canas: ['dD', 'PAPE'] };
+const dorso = (p, c = 'back') => { const [k, n] = PARTIDO[S.p[p].hero]; return `class="${c} ${k}" data-p="${n}"`; };
+/* mano del rival: en PC asoma en abanico por arriba; en el móvil, una fila entera bajo los botones */
+function dorsos(n, el, p) {
+  if (el.children.length === n) return; const m = (n - 1) / 2;
+  el.innerHTML = Array.from({ length: n }, (_, i) => `<i ${dorso(p)} style="--k:${i - m};--k2:${(i - m) ** 2};--n:${Math.max(1, n - 1)}"></i>`).join('');
+}
 function side(st, p, el) {
   const P = st.p[p], h = HERO[P.hero], co = lados(P.hero, st.p[1 - p].hero)[0], me = p === view, go = me && myTurn() && canPow(st, p);
-  el.innerHTML = `<div class="meta l">${me ? `<strong>${P.gold}/${P.maxg}</strong>Oro<div class="coins">${Array.from({ length: P.maxg }, (_, i) => `<i class="${i < P.gold ? 'on' : ''}"></i>`).join('')}</div>` : `<strong class="${P.hand.length >= MAXH ? 'full' : ''}">${P.hand.length}/${MAXH}</strong>en mano<div class="backs" id="hc${p}">${'<i></i>'.repeat(P.hand.length)}</div>`}</div>
+  el.innerHTML = `<div class="meta l">${me ? `<strong>${P.gold}/${P.maxg}</strong>Oro<div class="coins">${Array.from({ length: P.maxg }, (_, i) => `<i class="${i < P.gold ? 'on' : ''}"></i>`).join('')}</div>` : `<strong class="${P.hand.length >= MAXH ? 'full' : ''}">${P.hand.length}/${MAXH}</strong>en mano`}</div>
   <div class="ld ${co} ${P.imm ? 'imm' : ''} ${P.pres ? 'pres' : ''}" id="h${p}" data-r="h${p}" data-insp="${P.hero}"><div class="im">${artS(P.hero, co)}</div>${P.imm ? `<i class="cup" style="--d:-${Math.round(performance.now() % 3200)}ms"></i><em class="inm">Inmune</em>` : ''}<b>${Math.max(0, P.hp)}</b>${P.arm ? `<u>${P.arm}</u>` : ''}${adv(p).length ? '<em class="vt" title="Tiene ventajas de campaña">★</em>' : ''}</div>
   <button class="pw ${co} ${go ? 'go' : ''}" ${P.pu || st.news === 'apagon' ? 'data-off' : ''} ${me ? 'data-pow' : ''} data-insp="${P.hero}"><s>${powCost(st, p)}</s>${h.pn}</button>
-  <div class="deck" id="dk${p}" aria-hidden="true">${'<i></i>'.repeat(Math.min(3, Math.ceil(P.deck.length / 8)))}</div><div class="meta"><strong>${P.deck.length}</strong>${P.deck.length ? 'en mazo' : `<span class="full">Desgaste ${P.fat + 1}</span>`}<br>${me ? `<span class="mh ${P.hand.length >= MAXH ? 'full' : ''}">Mano ${P.hand.length}/${MAXH}</span>` : 'Oro ' + P.maxg}</div><div class="syn">${synH(st, p)}</div>`;
+  <div ${dorso(p, 'deck')} id="dk${p}" aria-hidden="true">${'<i></i>'.repeat(Math.min(3, Math.ceil(P.deck.length / 8)))}</div><div class="meta"><strong>${P.deck.length}</strong>${P.deck.length ? 'en mazo' : `<span class="full">Desgaste ${P.fat + 1}</span>`}<br>${me ? `<span class="mh ${P.hand.length >= MAXH ? 'full' : ''}">Mano ${P.hand.length}/${MAXH}</span>` : 'Oro ' + P.maxg}</div><div class="syn">${synH(st, p)}</div>`;
 }
 function minion(st, m, p) {
   const c = C[m.id], go = p === view && myTurn() && canAtk(m), nw = !seen.has(m.u), stt = p !== st.act || st.over ? '' : m.fz ? 'Imputado' : m.at ? 'Ya atacó' : m.a < 1 ? '' : m.zz && !m.di && !m.ad ? 'Espera' : 'Listo'; seen.add(m.u);
@@ -226,7 +234,7 @@ let shown = null;
 function render(st = S) {
   shown = st; unlink();
   if (!$('#game')) return; const o = 1 - view;
-  side(st, o, $('#s1')); side(st, view, $('#s0'));
+  dorsos(st.p[o].hand.length, $('.rmano'), o); side(st, o, $('#s1')); side(st, view, $('#s0'));
   $('#b1').innerHTML = st.p[o].board.map(m => minion(st, m, o)).join(''); $('#b0').innerHTML = st.p[view].board.map(m => minion(st, m, view)).join('');
   hand(st);
   $('#news').innerHTML = st.news ? `<b>${NEWS[st.news].n}</b><span>${NEWS[st.news].x}</span>` : `<b>Ronda ${st.round}</b><span>Votación en la ronda ${nextVote(st.round)}</span>`;
@@ -291,7 +299,7 @@ const tile = (id, f, cap) => `<figure class="ht2 ${f?.dead ? 'dd' : ''}" data-in
 const VERB = { play: 'juega', atk: 'ataca', pow: 'usa su poder', turn: 'empieza turno', end: 'fin de turno', law: 'aprueba una ley' };
 function entry(x) {
   if (x.k === 'law') return `<div class="hrow"><div class="hlaw"><b>${NEWS[x.id].n}</b>${NEWS[x.id].x}</div></div>`;
-  const me = x.src && x.fx.find(f => f.r === x.src), T = x.fx.filter(f => f !== me), dr = x.dr.filter(d => !d[2]).map(([p, id]) => { const own = p === 0; return `<figure class="ht2" ${own ? `data-info="${id}" tabindex="0"` : ''}><div class="hi2">${own ? art(id) : '<span class="back"></span>'}</div><figcaption>${own ? nm(id) : 'Carta'}<em>${own ? 'Recibes' : `${who(p)} recibe`}</em></figcaption></figure>`; }).join('');
+  const me = x.src && x.fx.find(f => f.r === x.src), T = x.fx.filter(f => f !== me), dr = x.dr.filter(d => !d[2]).map(([p, id]) => { const own = p === 0; return `<figure class="ht2" ${own ? `data-info="${id}" tabindex="0"` : ''}><div class="hi2">${own ? art(id) : `<span ${dorso(p)}></span>`}</div><figcaption>${own ? nm(id) : 'Carta'}<em>${own ? 'Recibes' : `${who(p)} recibe`}</em></figcaption></figure>`; }).join('');
   const bare = x.k === 'turn' || x.k === 'end', subs = (x.sub || []).filter(s => busyTurn(s)).map(s => `<div class="hsub">${entry(s)}</div>`).join('');
   if (bare && !busyTurn({ ...x, sub: null })) return `<div class="hrow"><div class="hk">${hic('turn')}<span>${x.k === 'turn' ? 'Inicio de turno' : 'Fin de turno'}</span></div></div>${subs}`;
   const say = x.k === 'syn' ? SYN[x.id].slice(1).join(' ') : x.k === 'pow' ? HERO[x.id].px : ['play', 'sc', 'eff'].includes(x.k) ? C[x.id].x : '';
@@ -398,11 +406,11 @@ async function flip(card, from, ms) {
 /* robo durante la partida: del mazo a la mano, enseñándola solo a su dueño */
 async function flyDraw(e) {
   const mine = e.p === view, d = $('#dk' + e.p)?.getBoundingClientRect(), h = (mine ? $('#hand') : $('#hc' + e.p))?.getBoundingClientRect(); if (!d || !h) return;
-  const w = mine ? Math.min(190, innerWidth * .42) : 44, X = d.left + d.width / 2, Y = d.top + d.height / 2, x2 = mine ? innerWidth / 2 : h.left + h.width / 2, y2 = mine ? h.top + h.height / 2 : h.top + h.height / 2;
+  const w = mine ? Math.min(190, innerWidth * .42) : $('#hc' + e.p).firstElementChild?.offsetWidth || 44, X = d.left + d.width / 2, Y = d.top + d.height / 2, x2 = mine ? innerWidth / 2 : h.left + h.width / 2, y2 = mine ? h.top + h.height / 2 : h.top + h.height / 2;
   const el = document.createElement('div'); el.className = 'fly'; el.style.cssText = `--w:${w}px;left:${-w / 2}px;top:${-w * .69}px`; fx.append(el); const at = (x, y, s, r = 0) => `translate(${x}px,${y}px) scale(${s}) rotateY(${r}deg)`;
   sfx.card(); if (!e.deck && !mine) { el.remove(); return; }
-  if (!mine) { el.innerHTML = '<span class="back"></span>'; await anim(el, [{ transform: at(X, Y, .9) }, { transform: at(x2, y2, .6) }], 380); el.remove(); return; }
-  el.innerHTML = cardH(e.id) + (e.deck ? '<span class="back"></span>' : ''); const mx = innerWidth / 2, my = Math.max(w * .8, h.top - w * .95), bk = el.querySelector('.back');
+  if (!mine) { el.innerHTML = `<span ${dorso(e.p)}></span>`; await anim(el, [{ transform: at(X, Y, .9) }, { transform: at(x2, y2, 1) }], 380); el.remove(); return; }
+  el.innerHTML = cardH(e.id) + (e.deck ? `<span ${dorso(e.p)}></span>` : ''); const mx = innerWidth / 2, my = Math.max(w * .8, h.top - w * .95), bk = el.querySelector('.back');
   if (e.deck) { await anim(el, [{ transform: at(X, Y, .35) }, { transform: at((X + mx) / 2, (Y + my) / 2, .8, 90) }], 260); bk.remove(); await anim(el, [{ transform: at((X + mx) / 2, (Y + my) / 2, .8, -90) }, { transform: at(mx, my, 1) }], 260); }
   else await anim(el, [{ transform: at(mx, my, .2) }, { transform: at(mx, my, 1) }], 300);
   await wait(520); await anim(el, [{ transform: at(mx, my, 1) }, { transform: at(x2, y2, .6) }], 260); el.remove();
@@ -765,7 +773,7 @@ function start(a, b, m, S0) {
     hand0(() => mull(p, out, end)); view = p; const hs = () => S.p[p].hand.filter(h => h.id !== 'sobre');
     const cell = h => `${cardH(h.id)}<span class="tx">${bold(C[h.id].x) || 'Sin efecto.'}</span>`;
     const words = () => { const g = gloss(hs().map(h => C[h.id].x).join(' ')); return g ? `<details class="wd"><summary>Qué significan las palabras en negrita</summary>${g}</details>` : ''; };
-    dialog(`${HERO[S.p[p].hero].n}, tu mano inicial`, `<p id="mt">${S.start === p ? 'Empiezas tú.' : 'Juegas en segundo lugar. Para compensar, empiezas con una carta más, un Sobre (1 de Oro extra) y un Interventor 1/2 en la mesa.'} Toca las cartas que quieras cambiar.</p><div class="mul"><div class="pick">${hs().map(h => `<button data-x="${h.u}" class="${out.has(h.u) ? 'x' : ''}" aria-pressed="${out.has(h.u)}">${cell(h)}</button>`).join('')}</div><div class="deck big" id="mdeck" aria-hidden="true"><i></i><i></i><i></i></div></div><div id="mw">${words()}</div>`, [['Me las quedo', go]]);
+    dialog(`${HERO[S.p[p].hero].n}, tu mano inicial`, `<p id="mt">${S.start === p ? 'Empiezas tú.' : 'Juegas en segundo lugar. Para compensar, empiezas con una carta más, un Sobre (1 de Oro extra) y un Interventor 1/2 en la mesa.'} Toca las cartas que quieras cambiar.</p><div class="mul"><div class="pick">${hs().map(h => `<button data-x="${h.u}" class="${out.has(h.u) ? 'x' : ''}" aria-pressed="${out.has(h.u)}">${cell(h)}</button>`).join('')}</div><div ${dorso(p, 'deck big')} id="mdeck" aria-hidden="true"><i></i><i></i><i></i></div></div><div id="mw">${words()}</div>`, [['Me las quedo', go]]);
     const btn = modal.querySelector('[data-b]'), done = () => { if (M.net) return listo(); hand0(null); begin(); };
     if (out.size) btn.textContent = `Cambiar ${out.size}`; if (end) { btn.dataset.end = 1; btn.textContent = 'Empezar'; $('#mt').textContent = 'Ya has cambiado tus cartas. Puedes empezar.'; }
     modal.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { if (btn.disabled || btn.dataset.end) return; const id = +b.dataset.x; out.has(id) ? out.delete(id) : out.add(id); b.classList.toggle('x', out.has(id)); b.setAttribute('aria-pressed', out.has(id)); sfx.card(); btn.textContent = out.size ? `Cambiar ${out.size}` : 'Me las quedo'; });
