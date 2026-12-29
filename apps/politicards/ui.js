@@ -825,7 +825,7 @@ function newCamp(h) {
   const d = autoDeck(h).filter(c => C[c].c <= 5); camp = { h, deck: [HERO[h].s === 'D' ? 'trum' : 'inmaduro', ...shuffle(d).slice(0, 17)], st: 0, lives: 3, perks: [], foes: STG.map((s, i) => s.self ? h : s.own ? own : foes[i % foes.length]), rw: [] }; save('camp', camp); campMap();
 }
 function campMap() {
-  leave(); music('menu'); if (!camp) return heroSel('Elige candidato', newCamp);
+  leave(); music('menu'); if (!camp) return heroSel('Elige candidato', async (h, b) => { const V = await alFrente(h, b); if (!V) return; newCamp(h); app.append(V); V.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'both' }).finished.then(() => V.remove()); });
   if (camp.rw.length) return reward();
   app.innerHTML = `<div class="page">${CRUZ}<header><h2>Camino a la Moncloa</h2></header><p>${HERO[camp.h].n}. ${camp.lives === 1 ? 'Te queda la última vida política' : `Te quedan ${camp.lives} vidas políticas`}. Mazo de ${camp.deck.length} cartas.</p>${camp.perks.length ? `<div class="chips">${camp.perks.map(p => `<span title="${PERK[p][1]}">${PERK[p][0]}: ${PERK[p][1]}</span>`).join('')}</div>` : ''}<div class="cmp"><ol class="map">${STG.map((s, i) => `<li class="${i < camp.st ? 'past' : i === camp.st ? 'now' : 'fut'}">${art(camp.foes[i])}<div><h3>${s.n}</h3><p>${s.d}. ${i < camp.st ? 'Ganada.' : s.x}</p>${i === camp.st ? `<p class="av">${[`${s.hp + (s.perks?.includes('donante') ? 6 : 0)} de Vida`, ...foeAdv(s).map(([n, x]) => `<b>${n}</b>: ${x}`)].join('<br>')}</p>` : ''}</div>${i === camp.st ? `<button class="btn" id="go">Presentarse</button>` : ''}</li>`).join('')}</ol>${deckList(camp.deck, camp.deck.slice(18))}</div><p><button class="link" id="ab">Retirarse de la política y empezar otra campaña</button></p></div>`;
   $('#bk').onclick = menu; $('#ab').onclick = () => { camp = null; save('camp', null); campMap(); };
@@ -893,7 +893,7 @@ function reta() {
 function eligeOtro(m) {
   const fin = performance.now() + (m.ms || 0), sal = () => { RED.di({ t: 'rinde' }); RED.cierra(); multi(); }, reloj = x => { const r = document.createElement('div'); r.className = 'reloj'; r.setAttribute('role', 'timer'); r.innerHTML = '<span></span><i></i>'; app.querySelector('header').after(r); let ya = 0; const pon = () => { if (!r.isConnected) return clearInterval(iv); const s = Math.max(0, Math.ceil((fin - performance.now()) / 1000)); r.firstChild.innerHTML = `${s === 1 ? 'Queda' : 'Quedan'} <b>${s}</b> s. ${x}`; r.style.setProperty('--q', Math.min(1, s / 60)); r.classList.toggle('prisa', s <= 10); if (s && s <= 10 && s !== ya) tone(820, .07, 'square', .05); ya = s; }, iv = setInterval(pon, 250); pon(); };
   const espera = () => { leave(true); app.innerHTML = '<div class="page"><header><h2>Esperando a tu rival</h2><button class="btn alt" id="bk">Salir</button></header><p>Está eligiendo líder. La partida empieza sola.</p></div>'; $('#bk').onclick = sal; reloj('Si no elige, repite con el suyo.'); };
-  if (m.listo) return espera(); heroSel('Revancha: elige tu líder', h => { if (RED.di({ t: 'lider', hero: h, deck: deckOf(h) })) espera(); else aviso('Sin conexión. Reconectando…'); }, 0, sal); reloj(`Si no eliges, repites con ${HERO[m.hero].n}.`);
+  if (m.listo) return espera(); heroSel('Revancha: elige tu líder', h => { if (RED.di({ t: 'lider', hero: h, deck: deckOf(h) })) espera(); else aviso('Sin conexión. Reconectando…'); }, sal); reloj(`Si no eliges, repites con ${HERO[m.hero].n}.`);
 }
 /* el rival no quiere revancha o se ha ido: a quien la esperaba se le dice y vuelve a la sala */
 function sinRevancha(m) {
@@ -1013,12 +1013,38 @@ function menu() {
   $('#n11').onclick = () => { set.mute = !set.mute; save('set', set); mu(); set.mute ? MUS.stop() : wake(); };
   if (ok) $('#n0').onclick = () => resume(m); if (RED.hay) $('#n12').onclick = () => multi();
   $('#n1').onclick = campMap; $('#n9').onclick = musicDlg; if ($('#n10')) $('#n10').onclick = () => rec.last ? oath(rec.last) : heroSel('¿Quién toma posesión?', oath); $('#n4').onclick = () => deckEd(); $('#n5').onclick = hemer; $('#n7').onclick = () => custom(); $('#n8').onclick = styles; $('#n6').onclick = help;
-  $('#n2').onclick = () => heroSel('Elige líder', h => heroSel('Elige rival', r => { const a = { hero: h, deck: deckOf(h) }, b = { hero: r, deck: autoDeck(r) }; start(a, b, { ai: 1, lvl: set.lvl, a, b }); }, 1));
+  $('#n2').onclick = rapida;
 }
-function heroSel(t, cb, lv, sal) {
-  leave(!!sal); app.innerHTML = `<div class="page">${sal ? '' : CRUZ}<header><h2>${t}</h2>${sal ? '<button class="btn alt" id="bk">Salir</button>' : ''}</header>${lv ? `<div class="chips" role="group" aria-label="Dificultad">${['Tertulia', 'Congreso', 'Tribunal Supremo'].map((n, i) => `<button data-l="${i}" aria-pressed="${set.lvl === i}">${n}: ${['fácil', 'normal', 'difícil'][i]}</button>`).join('')}</div>` : ''}<div class="heroes">${Object.values(HERO).map(h => `<button class="hero ${h.s}" data-k="${h.id}">${art(h.id)}<div><h3>${h.n}</h3><small>${HINT[h.id]}</small><b>${h.pn}</b>${h.px}<b>Mazo de ${h.th === 'Medio' ? 'Medios' : h.th === 'Influencer' ? 'Influencers' : h.th + 's'}</b></div></button>`).join('')}</div></div>`;
-  $('#bk').onclick = sal || menu; app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { sfx.talk(HERO[b.dataset.k].n); cb(b.dataset.k); });
-  app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { set.lvl = +b.dataset.l; save('set', set); app.querySelectorAll('[data-l]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+/* ---------- partida rápida: tu líder sale al centro y, en la otra mitad, eliges rival ---------- */
+const niveles = () => `<div class="chips" role="group" aria-label="Dificultad">${['Tertulia', 'Congreso', 'Tribunal Supremo'].map((n, i) => `<button data-l="${i}" aria-pressed="${set.lvl === i}">${n}: ${['fácil', 'normal', 'difícil'][i]}</button>`).join('')}</div>`;
+/* el retrato vuela desde la carta tocada (r) hasta su sitio en la pantalla partida */
+const saleDe = (e, r, ms) => { const f = e.getBoundingClientRect(); return e.animate([{ transform: `translate(${r.x + r.width / 2 - f.x - f.width / 2}px,${r.y + r.height / 2 - f.y - f.height / 2}px) scale(${r.height / f.height})` }, { transform: 'translateY(-3%) scale(1.09)', offset: .68 }, { transform: 'none' }], { duration: calm.matches ? 1 : set.fast ? ms * .6 : ms, easing: 'cubic-bezier(.25,.75,.3,1)' }).finished.catch(() => { }); };
+const mitad = (h, c) => `<div class="ray"></div><div class="pt">${art(h)}</div><div class="nmp"><h2>${HERO[h].n}</h2><p>${HINT[h]}</p>${c}</div>`;
+async function alFrente(h, b) {
+  const id = run, k = set.fast ? .6 : 1, r = b.querySelector('svg').getBoundingClientRect(), V = document.createElement('div'); V.className = 'vs in sol';
+  V.innerHTML = `<div class="hf a ${HERO[h].s}">${mitad(h, '')}</div><div class="gran"><h2>${HERO[h].n}</h2><p>${HINT[h]}</p></div>`; app.querySelector('.page').inert = true; app.append(V);
+  const x = r.x + r.width / 2, y = r.y + r.height / 2; V.firstChild.animate([{ clipPath: `circle(${r.width / 2}px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${x}px ${y}px)` }], { duration: calm.matches ? 1 : 420 * k, easing: 'cubic-bezier(.5,0,.7,.6)' });
+  noise(.35, .22, 520); saleDe(V.querySelector('.pt'), r, 480); setTimeout(() => { if (id === run && V.isConnected) { V.classList.add('sello'); sfx.gavel(); } }, 330 * k);
+  await new Promise(ok => { const z = setTimeout(ok, 1250 * k); V.onclick = () => { clearTimeout(z); ok(); }; }); V.onclick = null; return id === run && V.isConnected ? V : null;
+}
+const rapida = () => heroSel('Elige líder', async (h, b) => { const V = await alFrente(h, b); if (V) eligeRival(h, V); });
+function eligeRival(h, V) {
+  const B = document.createElement('div'), id = run, k = set.fast ? .6 : 1; let ya = false; B.className = 'hf b N';
+  B.innerHTML = `<div class="ray"></div><div class="els" tabindex="-1">${CRUZ}<h2>Elige rival</h2>${niveles()}<div class="riv">${Object.values(HERO).map(x => `<button class="${x.s}" data-k="${x.id}">${art(x.id)}<span><b>${x.n}</b><small>${x.pn}</small></span></button>`).join('')}</div></div>`;
+  const m = document.createElement('button'); m.className = 'link camb'; m.textContent = 'Cambiar'; m.onclick = rapida; V.querySelector('.nmp').append(m);
+  V.append(B); V.insertAdjacentHTML('beforeend', '<div class="seam"></div><div class="vsb">VS</div>'); B.getBoundingClientRect(); V.classList.add('elr'); V.classList.remove('sol'); noise(.4, .25, 500);
+  B.querySelector('#bk').onclick = menu; B.querySelectorAll('[data-l]').forEach(x => x.onclick = () => { set.lvl = +x.dataset.l; save('set', set); B.querySelectorAll('[data-l]').forEach(y => y.setAttribute('aria-pressed', y === x)); });
+  B.querySelector('.els').focus({ preventScroll: true });
+  B.querySelectorAll('[data-k]').forEach(x => x.onclick = async () => {
+    if (ya) return; ya = true; const r = x.dataset.k, q = x.querySelector('svg').getBoundingClientRect(), espera = ms => new Promise(ok => setTimeout(ok, ms * k)); sfx.talk(HERO[r].n); m.remove();
+    B.className = 'hf b ' + HERO[r].s; B.innerHTML = mitad(r, ''); V.classList.remove('elr'); noise(.35, .22, 520); saleDe(B.querySelector('.pt'), q, 480); await espera(420); if (id !== run || !V.isConnected) return;
+    V.classList.add('hit'); sfx.gavel(); sfx.hit(); await espera(900); if (id !== run || !V.isConnected) return;
+    const a = { hero: h, deck: deckOf(h) }, b = { hero: r, deck: autoDeck(r) }; start(a, b, { ai: 1, lvl: set.lvl, a, b }); app.append(V); V.style.pointerEvents = 'none'; V.getBoundingClientRect(); V.classList.add('out'); setTimeout(() => V.remove(), 560);
+  });
+}
+function heroSel(t, cb, sal) {
+  leave(!!sal); app.innerHTML = `<div class="page">${sal ? '' : CRUZ}<header><h2>${t}</h2>${sal ? '<button class="btn alt" id="bk">Salir</button>' : ''}</header><div class="heroes">${Object.values(HERO).map(h => `<button class="hero ${h.s}" data-k="${h.id}">${art(h.id)}<div><h3>${h.n}</h3><small>${HINT[h.id]}</small><b>${h.pn}</b>${h.px}<b>Mazo de ${h.th === 'Medio' ? 'Medios' : h.th === 'Influencer' ? 'Influencers' : h.th + 's'}</b></div></button>`).join('')}</div></div>`;
+  $('#bk').onclick = sal || menu; app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { sfx.talk(HERO[b.dataset.k].n); cb(b.dataset.k, b); });
 }
 function deckEd(h = 'pedro', d = null, type = 'Todas') {
   const y = app.scrollTop; leave(); d ??= [...deckOf(h)]; const pool = POOL(HERO[h].s).sort((a, b) => C[a].c - C[b].c || C[a].n.localeCompare(C[b].n)), types = ['Todas', ...new Set(pool.map(c => C[c].t))], cnt = c => d.filter(x => x === c).length;
