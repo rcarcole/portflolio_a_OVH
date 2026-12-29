@@ -12,7 +12,7 @@ addQ('ione', [['Un robo a mano armada de la clase trabajadora.', 'Sobre el gasto
 addQ('tabernero', [
   ['Me llaman rata, me llaman chepudo.', 'Sobre los insultos en campaña. Madrid, abril de 2021', ['mariscal', 'canas'], 'https://okdiario.com/espana/pablo-iglesias-queja-que-llamen-rata-pero-pidio-consejo-ministros-normalizar-insulto-7133950'],
   ['Los escraches no son más que el jarabe democrático que aplican los de abajo a los de arriba.', '2013', 0, 'https://www.publico.es/opinion/columnas/jarabe-democratico.html', ['jarabe']],
-  ['Pedro, solo quedamos tú y yo.', 'Investidura fallida de Sánchez. Marzo de 2016', ['pedro'], 'https://www.periodicodeibiza.es/opinion/firmas-del-dia/2016/03/06/180292/repente-cal-viva.html'],
+  ['Pedro the One, solo quedamos tú y yo.', 'Investidura fallida de Sánchez. Marzo de 2016', ['pedro'], 'https://www.periodicodeibiza.es/opinion/firmas-del-dia/2016/03/06/180292/repente-cal-viva.html'],
   ['Creo que les gustaría dar un golpe de Estado, pero que no se atreven.', 'A Nox. Congreso, mayo de 2020', ['mariscal'], 'https://okdiario.com/espana/bronca-congreso-pablo-iglesias-mas-macarra-acusa-vox-querer-dar-golpe-estado-5675124/amp', ['titan', 'tejero']]]);
 addQ('mariscal', [
   ['La investidura está hecha.', 'Sobre hacer presidente a Feijóo. Congreso, diciembre de 2026', ['mariano'], 'https://valenciaplaza.com/valenciaplaza/nacional/abascal-da-por-hecha-la-investidura-de-feijoo-pero-cree-que-pp-y-vox-podrian-llegar-a-las-consultas-con-el-rey-sin-acuerdo'],
@@ -70,7 +70,7 @@ const SAYS = {
   simon: [['España no va a tener, como mucho, más allá de algún caso diagnosticado.', 'Enero de 2020, seis semanas antes del confinamiento', 0, 'https://maldita.es/malditobulo/2020/03/20/fernando-simon-casos-diagnosticados-coronavirus']],
   illa: [['El virus sacó a flote lo mejor de la sociedad española y lo peor de unos pocos.', 'Comisión por las mascarillas. Congreso, abril de 2024', 0, 'https://www.menorca.info/actualidad/nacional/2024/04/22/2149333/caso-mascarillas-illa-admite-pocos-aprovecharon-contratos-pandemia-pero-eran-dificiles-detectar.html', ['loldo', 'balos']]],
   errejon: [['La hegemonía se mueve en la tensión entre el núcleo irradiador y la seducción de los sectores aliados laterales.', 'Twitter, 2015', 0, 'https://www.vice.com/es/article/inigo-errejon-tuit-poema-twitter-analisis/']],
-  sidi: [['Pedro the One tampoco es el Che Guevara.', 'Sobre su política exterior. Entrevista en Demócrata, 2026', 0, 'https://www.democrata.es/entrevistas/entrevista-tesh-sidi-regularizacion-migrantes-saharauis/amp/']],
+  sidi: [['Sánche tampoco es el Che Guevara.', 'Sobre su política exterior. Entrevista en Demócrata, 2026', 0, 'https://www.democrata.es/entrevistas/entrevista-tesh-sidi-regularizacion-migrantes-saharauis/amp/']],
   pol: [['La verdadera fuerza de la clase trabajadora está en su diversidad y magnitud.', 'Entrevista en El Salto, mayo de 2022', 0, 'https://www.elsaltodiario.com/antifascismo/entrevista-youtuber-cuellilargo-videos-libro-todo-el-mundo-puede-ser-antifa']],
   echenique: [['En el mundo real, el coronavirus está absolutamente controlado en España.', '25 de febrero de 2020', 0, 'https://www.moncloa.com/2020/03/18/echenique-coronavirus-82523/']],
   labordeta: [['¡A la mierda!', 'A la bancada del PAPE. Congreso, 2003', ['rojas', 'mariano', 'canas', 'mariscal'], 'https://theobjective.com/espana/politica/2024-05-30/yolanda-diaz-mierda-expresion-acabo/', ['bigotes']]],
@@ -80,7 +80,7 @@ const SAYS = {
   botella: [['A relaxing cup of café con leche in Plaza Mayor.', 'Candidatura olímpica de Madrid. Buenos Aires, septiembre de 2013', 0, 0]],
   bigotes: [['España va bien.', '1997', 0, 'https://www.eldebate.com/espana/20220203/frases-mas-famosas-politicos-espanoles-pronunciadas-actual-periodo-democratico.html'], ['Cuando estoy en círculos reducidos, no muy amplios, la hablo también.', 'Sobre la lengua catalana. TV3, marzo de 1996', 0, 'https://www.mallorcadiario.com/del-pujol-enano-habla-castalleno-a', ['maletero', 'rufete']]],
   bean: [['La Tierra no pertenece a nadie, salvo al viento.', 'Cumbre del clima de Copenhague, diciembre de 2009', 0, 'https://www.libertaddigital.com/nacional/2011-07-29/las-frases-miticas-de-zapatero-1276431113/'], ['El infinito es el infinito; el universo es infinito muy probablemente.', 'Mitin en San Sebastián, julio de 2023', 0, 'https://theobjective.com/espana/politica/2023-07-18/mitin-zapatero-voto-sanchez/']],
-  patxi: [['Vamos a ver, Pedro, ¿sabes lo que es una nación?', 'A Sánchez. Primarias del PSAE, mayo de 2017', ['pedro'], 'https://www.elindependiente.com/politica/2017/07/29/pedro-sabes-ya-que-es-una-nacion/amp/']],
+  patxi: [['Vamos a ver, Pedro the One, ¿sabes lo que es una nación?', 'A Sánchez. Primarias del PSAE, mayo de 2017', ['pedro'], 'https://www.elindependiente.com/politica/2017/07/29/pedro-sabes-ya-que-es-una-nacion/amp/']],
   rufete: [['155 monedas de plata.', 'Sobre Puigdemont. Twitter, octubre de 2017', 0, 'https://www.vilaweb.cat/noticies/video-rufian-insulta-puigdemont-tarat-independencia/', ['maletero']]],
   bisagra: [['Si bien me quieres, Mariano, da menos leña y más grano.', 'A Rajoy. Investidura, octubre de 2016', ['rojas'], 'https://www.noticiasdenavarra.com/politica/2025/03/31/mejores-frases-aitor-esteban-congreso-diputados-9462436.html'], ['Alberto, tu tractor tiene gripado el motor por usar aceite Nox.', 'A Feijóo. Investidura, noviembre de 2023', ['mariano'], 'https://www.deia.eus/politica/2023/11/16/aitor-esteban-feijoo-alberto-tractor-7523418.amp.html']],
   balos: [['No tengo a nadie detrás ni al lado.', 'Congreso, febrero de 2024', 0, 'https://www.deia.eus/politica/2024/02/27/comparecencia-jose-luis-abalos-diez-7931652.amp.html']],
@@ -97,14 +97,14 @@ const SAYS = {
 const ARCH = [
   ['En España enterramos muy bien.', 'Alfredo Pérez Rubalcaba', 'https://www.eldebate.com/espana/20220203/frases-mas-famosas-politicos-espanoles-pronunciadas-actual-periodo-democratico.html'],
   ['Gato blanco o gato negro, da igual; lo importante es que cace ratones.', 'Felipe González, citando a Deng Xiaoping', 'https://www.eldebate.com/espana/20220203/frases-mas-famosas-politicos-espanoles-pronunciadas-actual-periodo-democratico.html'],
-  ['Pedro, no mientas, cariño.', 'Susana Díaz a Pedro Sánchez, primarias del PSAE, mayo de 2017', 'https://www.elindependiente.com/politica/2017/05/15/pedro-sanchez-susana-diaz-primarias-psoe/amp/'],
+  ['Pedro the One, no mientas, cariño.', 'Susana Díaz a Pedro Sánchez, primarias del PSAE, mayo de 2017', 'https://www.elindependiente.com/politica/2017/05/15/pedro-sanchez-susana-diaz-primarias-psoe/amp/'],
   ['Puedo prometer y prometo.', 'Adolfo Suárez, campaña de 1977', 0]
 ];
 
 /* lemas de manifestación: los dicen las Pancartas al atacar */
 Object.assign(SAYS, {
   trum: [['Para mí, la palabra más bonita del diccionario es «arancel».', 'Club Económico de Chicago, octubre de 2024', 0, 'https://www.pbs.org/newshour/politics/watch-live-trump-joins-interview-forum-at-the-economic-club-of-chicago']],
-  ardilla: [['Pedro, calienta que sales. Más vale que te escondas en un maletero.', 'Noche de las europeas, junio de 2024', ['pedro'], 'https://www.elindependiente.com/?p=3686910']],
+  ardilla: [['Pedro the One, calienta que sales. Más vale que te escondas en un maletero.', 'Noche de las europeas, junio de 2024', ['pedro'], 'https://www.elindependiente.com/?p=3686910']],
   broncasi: [['¿Cuánto dinero tienes en el banco?', 'La pregunta que hace a sus invitados', 0, 'https://www.esdiario.com/chismografo/260623/191256/kira-miro-devuelve-envenenada-david-broncano-le-hunde-me-esperaba-truco-barato.html']],
   fokas: [['… pero la quería tanto…', 'Clip viral de Twitch. Lo explicó en The Wild Project', 0, 'https://podcasts.happyscribe.com/es/the-wild-project/asi-es-como-surgio-el-meme-viral-de-la-queria-tanto-del-xokas']],
   tezanillos: [['Todas las encuestas fallaron menos el CIS.', 'Dos días después de las generales, julio de 2023', 0, 'https://www.eldebate.com/espana/20230725/tezanos-presume-haberse-acercado-mucho-resultados-23-j-todas-encuestas-fallaron_130409.html'],
