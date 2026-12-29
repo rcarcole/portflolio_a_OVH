@@ -167,8 +167,11 @@ const ico = k => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" st
 /* ---------- hemiciclo: 350 escaños según la diferencia de Vida ---------- */
 const DOTS = (() => { const R = [...Array(8)].map((_, i) => 42 + i * 8.6), T = R.reduce((a, b) => a + b), n = R.map(r => Math.round(SEATS * r / T)); n[7] += SEATS - n.reduce((a, b) => a + b); return R.flatMap((r, k) => [...Array(n[k])].map((_, i) => [i / (n[k] - 1), r])).sort((a, b) => a[0] - b[0] || a[1] - b[1]); })();
 const hemiSvg = id => `<svg id="${id}" class="hemi" viewBox="0 0 214 110" role="img">${DOTS.map(([t, r]) => `<circle cx="${(107 - Math.cos(t * Math.PI) * r).toFixed(1)}" cy="${(106 - Math.sin(t * Math.PI) * r).toFixed(1)}" r="3.1"/>`).join('')}<text x="107" y="106" text-anchor="middle"></text></svg>`;
-function fillHemi(el, a, sa, sb) {
-  const c = el.children, cb = sa === sb ? '#a678c8' : `var(--${sb})`; for (let i = 0; i < SEATS; i++) c[i].style.fill = i < a ? `var(--${sa})` : cb;
+/* duelo del mismo bando: quien es de otro partido lleva su color (Nox verde, Restar rosa, Pudimos lila) para no confundirse */
+const TONO = { mariscal: 'pV', yoli: 'pR', ione: 'pM', tabernero: 'pM' }, CLARO = { D: '#9fd2f5', I: '#ffb3a6', pM: '#e0c8f7', pV: '#b5e39b', pR: '#ffb0d8' };
+const lados = (a, b) => [a, b].map(h => HERO[a].s === HERO[b].s && TONO[h] || HERO[h].s);
+function fillHemi(el, a, [sa, sb]) {
+  const c = el.children, cb = sa === sb ? CLARO[sb] : `var(--${sb})`; for (let i = 0; i < SEATS; i++) c[i].style.fill = i < a ? `var(--${sa})` : cb;
   el.querySelector('text').textContent = el.id === 'hf' ? Math.max(a, SEATS - a) : `${a}-${SEATS - a}`; el.setAttribute('aria-label', `${a} escaños a ${SEATS - a}`);
 }
 const nextVote = r => Math.ceil((r + 1) / 3) * 3;
@@ -204,10 +207,10 @@ function shell() {
 }
 const myTurn = () => S && !busy && !S.over && !S.vote && S.act === view && !(M.ai && S.act === 1);
 function side(st, p, el) {
-  const P = st.p[p], h = HERO[P.hero], me = p === view, go = me && myTurn() && canPow(st, p);
+  const P = st.p[p], h = HERO[P.hero], co = lados(P.hero, st.p[1 - p].hero)[0], me = p === view, go = me && myTurn() && canPow(st, p);
   el.innerHTML = `<div class="meta l">${me ? `<strong>${P.gold}/${P.maxg}</strong>Oro<div class="coins">${Array.from({ length: P.maxg }, (_, i) => `<i class="${i < P.gold ? 'on' : ''}"></i>`).join('')}</div>` : `<strong class="${P.hand.length >= MAXH ? 'full' : ''}">${P.hand.length}/${MAXH}</strong>en mano<div class="backs" id="hc${p}">${'<i></i>'.repeat(P.hand.length)}</div>`}</div>
-  <div class="ld ${h.s} ${P.imm ? 'imm' : ''} ${P.pres ? 'pres' : ''}" id="h${p}" data-r="h${p}" data-insp="${P.hero}"><div class="im">${art(P.hero)}</div>${P.imm ? `<i class="cup" style="--d:-${Math.round(performance.now() % 3200)}ms"></i><em class="inm">Inmune</em>` : ''}<b>${Math.max(0, P.hp)}</b>${P.arm ? `<u>${P.arm}</u>` : ''}${adv(p).length ? '<em class="vt" title="Tiene ventajas de campaña">★</em>' : ''}</div>
-  <button class="pw ${h.s} ${go ? 'go' : ''}" ${P.pu || st.news === 'apagon' ? 'data-off' : ''} ${me ? 'data-pow' : ''} data-insp="${P.hero}"><s>${powCost(st, p)}</s>${h.pn}</button>
+  <div class="ld ${co} ${P.imm ? 'imm' : ''} ${P.pres ? 'pres' : ''}" id="h${p}" data-r="h${p}" data-insp="${P.hero}"><div class="im">${artS(P.hero, co)}</div>${P.imm ? `<i class="cup" style="--d:-${Math.round(performance.now() % 3200)}ms"></i><em class="inm">Inmune</em>` : ''}<b>${Math.max(0, P.hp)}</b>${P.arm ? `<u>${P.arm}</u>` : ''}${adv(p).length ? '<em class="vt" title="Tiene ventajas de campaña">★</em>' : ''}</div>
+  <button class="pw ${co} ${go ? 'go' : ''}" ${P.pu || st.news === 'apagon' ? 'data-off' : ''} ${me ? 'data-pow' : ''} data-insp="${P.hero}"><s>${powCost(st, p)}</s>${h.pn}</button>
   <div class="deck" id="dk${p}" aria-hidden="true">${'<i></i>'.repeat(Math.min(3, Math.ceil(P.deck.length / 8)))}</div><div class="meta"><strong>${P.deck.length}</strong>${P.deck.length ? 'en mazo' : `<span class="full">Desgaste ${P.fat + 1}</span>`}<br>${me ? `<span class="mh ${P.hand.length >= MAXH ? 'full' : ''}">Mano ${P.hand.length}/${MAXH}</span>` : 'Oro ' + P.maxg}</div><div class="syn">${synH(st, p)}</div>`;
 }
 function minion(st, m, p) {
@@ -227,7 +230,7 @@ function render(st = S) {
   $('#b1').innerHTML = st.p[o].board.map(m => minion(st, m, o)).join(''); $('#b0').innerHTML = st.p[view].board.map(m => minion(st, m, view)).join('');
   hand(st);
   $('#news').innerHTML = st.news ? `<b>${NEWS[st.news].n}</b><span>${NEWS[st.news].x}</span>` : `<b>Ronda ${st.round}</b><span>Votación en la ronda ${nextVote(st.round)}</span>`;
-  fillHemi($('#hm'), seats(st, view), HERO[st.p[view].hero].s, HERO[st.p[o].hero].s);
+  fillHemi($('#hm'), seats(st, view), lados(st.p[view].hero, st.p[o].hero));
   strip(); mark(); live(); if (sel) foresee(sel);
 }
 /* los mandos miran la partida ya resuelta, aunque lo que se ve vaya unos pasos por detrás */
@@ -741,10 +744,10 @@ function start(a, b, m, S0) {
 }
 /* ---------- presentación: cara a cara, una frase real de cada uno y se abre el tablero ---------- */
 async function intro() {
-  const id = run, G = $('#game'), H = S.p.map(P => HERO[P.hero]), st = M.camp ? STG[M.st ?? camp?.st ?? 0] : null, k = set.fast ? .6 : 1; let next = () => { }, off = false;
+  const id = run, G = $('#game'), H = S.p.map(P => HERO[P.hero]), co = lados(H[0].id, H[1].id), st = M.camp ? STG[M.st ?? camp?.st ?? 0] : null, k = set.fast ? .6 : 1; let next = () => { }, off = false;
   const line = (a, b) => phrase(a, LORE[a].filter(x => !x[4] || x[2]), b) || [HERO[a].pn, ''];
   const ds = H[0].id === H[1].id || cusd(H[0].id) || cusd(H[1].id) ? [] : DUEL.filter(d => d.includes(H[0].id) && d.includes(H[1].id)), D = ds.length && (!bag.duel?.includes(ds[0][2].slice(0, 28)) || Math.random() < .5) ? fresh('duel', ds.map(d => [d[2], d])) [1] : null, first = D && D[0] === H[1].id ? 1 : 0;
-  const q = D ? H.map((h, p) => [D[p === first ? 2 : 3], D[4]]) : [line(H[0].id, H[1].id), line(H[1].id, H[0].id)], half = (p, c) => `<div class="hf ${c} ${H[p].s}"><div class="ray"></div><div class="pt">${art(H[p].id)}</div><div class="nmp"><h2>${H[p].n}</h2><p>${HINT[H[p].id]}</p></div><div class="qt"><p></p><small>${q[p][1]}</small></div></div>`;
+  const q = D ? H.map((h, p) => [D[p === first ? 2 : 3], D[4]]) : [line(H[0].id, H[1].id), line(H[1].id, H[0].id)], half = (p, c) => `<div class="hf ${c} ${co[p]}"><div class="ray"></div><div class="pt">${art(H[p].id)}</div><div class="nmp"><h2>${H[p].n}</h2><p>${HINT[H[p].id]}</p></div><div class="qt"><p></p><small>${q[p][1]}</small></div></div>`;
   const V = document.createElement('div'); V.className = 'vs'; V.innerHTML = half(1, 'b') + half(0, 'a') + `<div class="seam"></div><div class="vsb">VS</div>${st ? `<div class="stg"><b>${st.n}</b> ${st.d}</div>` : ''}<div class="opn"><b>Se abre la sesión</b><span>${M.ai ? S.start === 0 ? 'Empiezas tú' : 'Empieza el rival' : `Empieza ${H[S.start].n}`}</span></div><button class="link skip">Saltar</button>`;
   app.append(V); G?.classList.add('hidn');
   const beat = ms => off ? Promise.resolve() : new Promise(r => { const t = setTimeout(r, ms * k); next = () => { clearTimeout(t); r(); }; }), ok = () => id === run && V.isConnected;
@@ -799,7 +802,7 @@ function finish() {
 function papeles(tie, w, l, won) {
   const next = M.camp ? [[won ? 'Continuar campaña' : 'Volver a la campaña', () => campEnd(won)]] : M.net ? [['Pedir la revancha', otra], ['Volver a la sala', multi], ['Portada', menu]] : [['Revancha', () => start(M.a, M.b, M)], ['Portada', menu]];
   modal.innerHTML = `<div class="papers"><div class="res"><h2>${tie ? 'Bloqueo total: se repiten elecciones' : won ? '¡Has ganado!' : 'Has perdido'}</h2>${hemiSvg('hf')}${tie ? '' : `<p>${HERO[S.p[w].hero].n} termina con ${Math.max(0, S.p[w].hp)} de Vida: <b>${seats(S, w)}</b> escaños a <b>${SEATS - seats(S, w)}</b>.</p>`}${M.motivo ? `<p><b>${M.motivo}</b></p>` : ''}<p>Un mismo resultado, dos periódicos:</p></div>${tie ? "" : prensa(w, l)}${(a => `<aside class="arch"><b>Del archivo</b> «${a[0]}» <small>${a[1]}</small></aside>`)(fresh('arch', ARCH))}<div class="row" style="grid-column:1/-1">${next.map((n, i) => `<button class="btn ${i ? 'alt' : ''}" data-b="${i}">${n[0]}</button>`).join('')}</div></div>`;
-  modal.hidden = false; modal.scrollTop = 0; fillHemi($('#hf'), tie ? 175 : seats(S, 0), HERO[S.p[0].hero].s, HERO[S.p[1].hero].s); next.forEach((n, i) => { modal.querySelector(`[data-b="${i}"]`).onclick = n[1]; });
+  modal.hidden = false; modal.scrollTop = 0; fillHemi($('#hf'), tie ? 175 : seats(S, 0), lados(S.p[0].hero, S.p[1].hero)); next.forEach((n, i) => { modal.querySelector(`[data-b="${i}"]`).onclick = n[1]; });
   reta();
 }
 
@@ -894,16 +897,21 @@ function reta() {
   if (!v) return r?.remove(); if (r) return; r = document.createElement('div'); r.className = 'reta'; r.setAttribute('role', 'alertdialog'); r.setAttribute('aria-label', 'Revancha');
   r.innerHTML = '<div><b>Tu rival quiere la revancha</b><span>Si aceptas, los dos volvéis a elegir líder.</span></div><button class="btn" id="rsi">Aceptar</button><button class="btn alt" id="rno">No, gracias</button>'; P.append(r); sfx.coin(); $('#rsi').onclick = otra; $('#rno').onclick = () => { RED.di({ t: 'norevancha' }); multi(); };
 }
-/* los dos eligen líder otra vez, sin salir de la sala */
+/* los dos eligen líder otra vez, sin salir de la sala. RIV: cómo va el rival, '' eligiendo, 'ya' o 'no' (sin conexión) */
+let RIV = '', RIVYA = false;
+function pintaRival(e) {
+  if (e) RIV = e.on === false ? 'no' : RIVYA ? 'ya' : ''; const p = $('#riv'); if (!p) return;
+  p.className = RIV; p.textContent = { ya: 'Tu rival ya ha elegido. Solo faltas tú.', no: 'Tu rival se ha desconectado. Si no vuelve a tiempo, irás a la sala.', '': 'Tu rival está eligiendo.' }[RIV];
+}
 function eligeOtro(m) {
-  const fin = performance.now() + (m.ms || 0), sal = () => { RED.di({ t: 'rinde' }); RED.cierra(); multi(); }, reloj = x => { const r = document.createElement('div'); r.className = 'reloj'; r.setAttribute('role', 'timer'); r.innerHTML = '<span></span><i></i>'; app.querySelector('header').after(r); let ya = 0; const pon = () => { if (!r.isConnected) return clearInterval(iv); const s = Math.max(0, Math.ceil((fin - performance.now()) / 1000)); r.firstChild.innerHTML = `${s === 1 ? 'Queda' : 'Quedan'} <b>${s}</b> s. ${x}`; r.style.setProperty('--q', Math.min(1, s / 60)); r.classList.toggle('prisa', s <= 10); if (s && s <= 10 && s !== ya) tone(820, .07, 'square', .05); ya = s; }, iv = setInterval(pon, 250); pon(); };
-  const espera = () => { leave(true); app.innerHTML = '<div class="page"><header><h2>Esperando a tu rival</h2><button class="btn alt" id="bk">Salir</button></header><p>Está eligiendo líder. La partida empieza sola.</p></div>'; $('#bk').onclick = sal; reloj('Si no elige, repite con el suyo.'); };
-  if (m.listo) return espera(); heroSel('Revancha: elige tu líder', h => { if (RED.di({ t: 'lider', hero: h, deck: deckOf(h) })) espera(); else aviso('Sin conexión. Reconectando…'); }, sal); reloj(`Si no eliges, repites con ${HERO[m.hero].n}.`);
+  const fin = performance.now() + (m.ms || 0), sal = () => { RED.di({ t: 'rinde' }); RED.cierra(); multi(); }, reloj = x => { const r = document.createElement('div'); r.className = 'reloj'; r.setAttribute('role', 'timer'); r.innerHTML = '<span></span><i></i>'; const q = document.createElement('p'); q.id = 'riv'; q.setAttribute('role', 'status'); app.querySelector('header').after(r, q); pintaRival(); let ya = 0; const pon = () => { if (!r.isConnected) return clearInterval(iv); const s = Math.max(0, Math.ceil((fin - performance.now()) / 1000)); r.firstChild.innerHTML = `${s === 1 ? 'Queda' : 'Quedan'} <b>${s}</b> s. ${x}`; r.style.setProperty('--q', Math.min(1, s / 60)); r.classList.toggle('prisa', s <= 10); if (s && s <= 10 && s !== ya) tone(820, .07, 'square', .05); ya = s; }, iv = setInterval(pon, 250); pon(); };
+  const espera = () => { leave(true); app.innerHTML = '<div class="page"><header><h2>Esperando a tu rival</h2><button class="btn alt" id="bk">Salir</button></header><p>La partida empieza sola cuando elija.</p></div>'; $('#bk').onclick = sal; reloj('Si no elige, repite con el suyo.'); };
+  RIVYA = !!m.ya; pintaRival({ on: m.rival }); if (m.listo) return espera(); heroSel('Revancha: elige tu líder', h => { if (RED.di({ t: 'lider', hero: h, deck: deckOf(h) })) espera(); else aviso('Sin conexión. Reconectando…'); }, sal); reloj(`Si no eliges, repites con ${HERO[m.hero].n}.`);
 }
 /* el rival no quiere revancha o se ha ido: a quien la esperaba se le dice y vuelve a la sala */
 function sinRevancha(m) {
   if (M?.net && !M.pedida) { M.ido = 1; return reta(); }
-  RED.cierra(); if (!M) menu(); dialog(m.ido ? 'Tu rival se ha ido' : 'No hay revancha', `<p>${m.ido ? 'Ha salido de la partida.' : 'Tu rival ha dicho que no.'} Puedes crear otra partida y enviarle el código a quien quieras.</p>`, [['Volver a la sala', multi], ['Portada', menu]]);
+  RED.cierra(); multi(); dialog(m.ido ? 'Tu rival se ha ido' : 'No hay revancha', `<p>${m.ido ? 'Ha salido o ha perdido la conexión.' : 'Tu rival ha dicho que no.'} Puedes crear otra partida y enviarle el código a quien quieras.</p>`, [['Vale', close]]);
 }
 const fuera = (t, x) => { M = null; RED.cierra(); menu(); dialog(t, `<p>${x}</p>`, [['Vale', close]]); };
 async function jugada(m) {
@@ -915,7 +923,7 @@ function recoloca(m) {
   run++; Q = []; cur = null; mandado = 0; cambiando = null; hand0(null); close(); fx.innerHTML = habla.innerHTML = ''; arrow(); M = M?.net ? { ...M, frena: null } : { ai: 1, net: 1, log: [], names: {}, said: {} }; M.fin = m.ms ? performance.now() + m.ms : 0;
   if (m.fase === 'mano' && !m.listo) { M.yacambio = m.cambio; return start(null, null, M, m.s); }
   S = m.s; S.ev = []; view = 0; sel = null; busy = false; seen = new Set(S.p.flatMap(P => P.board.map(x => x.u))); shell(); render(); music('game', 1);
-  Object.assign(M, { pedida: +!!m.pedida, quiere: +!!m.quiere, lejos: +!m.rival }); if (m.fase === 'mano') esperaRival(); else if (m.fase === 'fin') finish(); else settle(); if (!m.rival && m.fase !== 'fin') aviso('El rival ha perdido la conexión. Si no vuelve en un minuto, ganas.');
+  Object.assign(M, { pedida: +!!m.pedida, quiere: +!!m.quiere, lejos: +!m.rival, ido: +!!m.ido }); if (m.fase === 'mano') esperaRival(); else if (m.fase === 'fin') finish(); else settle(); if (!m.rival && m.fase !== 'fin') aviso('El rival ha perdido la conexión. Si no vuelve en un minuto, ganas.');
 }
 function deRed(m) {
   if (M?.net && M.frena && m.t === 'jugada') return M.frena.push(m);
@@ -929,14 +937,16 @@ function deRed(m) {
   if (m.t === 'sinred') return fuera('Sin conexión', 'El servidor no responde o está lleno por hoy. Prueba más tarde. La campaña y la partida rápida funcionan igual.');
   if (m.t === 'perdida') return fuera('Conexión perdida', 'No se ha podido recuperar la partida.');
   if (m.t === 'corte') return aviso('Sin conexión. Reconectando…');
+  if (m.t === 'elegido') { RIVYA = true; sfx.coin(); return pintaRival({}); }
+  if (m.t === 'rival' && $('#riv')) return pintaRival(m);
   if (!M?.net) return;
   if (m.t === 'cambio') { const f = cambiando; cambiando = null; S.p[0].hand = m.s.p[0].hand; return f?.(m.sw); }
   if (m.t === 'empieza') { run++; Q = []; cur = null; hand0(null); return begin(m); }
   if (m.t === 'jugada') return jugada(m);
   if (m.t === 'no') { mandado = 0; if (m.s && !playing()) { S = m.s; S.ev = []; busy = false; render(); settle(); } else { busy = !!(S.over || S.vote || S.act === 1); live(); } return pop('fl x', m.x, innerWidth / 2, innerHeight * .6, 1600); }
-  if (m.t === 'rival' && S.over) { M.lejos = +!m.on; return reta(); }
+  if (m.t === 'rival') { M.lejos = +!m.on; if (m.on) M.ido = 0; if (S.over) return reta(); }
   if (m.t === 'rival') return aviso(m.on || S.over ? '' : 'El rival ha perdido la conexión. Si no vuelve en un minuto, ganas.');
-  if (m.t === 'fin') { run++; Q = []; cur = null; hand0(null); close(); fx.innerHTML = habla.innerHTML = ''; S = m.s; S.ev = []; M.frena = null; M.motivo = { abandono: ['El rival se ha rendido.', 'Te has rendido.'], tiempo: ['Al rival se le ha acabado el tiempo tres veces.', 'Se te ha acabado el tiempo tres veces.'], desconexion: ['El rival ha perdido la conexión.', 'Has perdido la conexión.'] }[m.motivo]?.[+m.yo]; render(); return finish(); }
+  if (m.t === 'fin') { run++; Q = []; cur = null; hand0(null); close(); fx.innerHTML = habla.innerHTML = ''; S = m.s; S.ev = []; M.frena = null; if (m.motivo === 'desconexion' && !m.yo) M.ido = 1; M.motivo = { abandono: ['El rival se ha rendido.', 'Te has rendido.'], tiempo: ['Al rival se le ha acabado el tiempo tres veces.', 'Se te ha acabado el tiempo tres veces.'], desconexion: ['El rival ha perdido la conexión.', 'Has perdido la conexión.'] }[m.motivo]?.[+m.yo]; render(); return finish(); }
   if (m.t === 'quiereotra') { M.quiere = 1; return reta(); }
 }
 /* mecha: en los últimos segundos del turno una soga serpentea por el centro, arde hacia el botón y, si llega, explota */
@@ -1044,7 +1054,7 @@ function eligeRival(h, V) {
   B.querySelector('.els').focus({ preventScroll: true });
   B.querySelectorAll('[data-k]').forEach(x => x.onclick = async () => {
     if (ya) return; ya = true; const r = x.dataset.k, q = x.querySelector('svg').getBoundingClientRect(), espera = ms => new Promise(ok => setTimeout(ok, ms * k)); sfx.talk(HERO[r].n); m.remove();
-    B.className = 'hf b ' + HERO[r].s; B.innerHTML = mitad(r, ''); V.classList.remove('elr'); noise(.35, .22, 520); saleDe(B.querySelector('.pt'), q, 480); await espera(420); if (id !== run || !V.isConnected) return;
+    const [ca, cb] = lados(h, r); V.querySelector('.hf.a').className = 'hf a ' + ca; B.className = 'hf b ' + cb; B.innerHTML = mitad(r, ''); V.classList.remove('elr'); noise(.35, .22, 520); saleDe(B.querySelector('.pt'), q, 480); await espera(420); if (id !== run || !V.isConnected) return;
     V.classList.add('hit'); sfx.gavel(); sfx.hit(); await espera(900); if (id !== run || !V.isConnected) return;
     const a = { hero: h, deck: deckOf(h) }, b = { hero: r, deck: autoDeck(r) }; start(a, b, { ai: 1, lvl: set.lvl, a, b }); app.append(V); V.style.pointerEvents = 'none'; V.getBoundingClientRect(); V.classList.add('out'); setTimeout(() => V.remove(), 560);
   });

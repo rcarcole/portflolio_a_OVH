@@ -16,6 +16,8 @@ const RED = (() => {
   }
   /* un latido: el servidor sabe quién sigue ahí sin tener que despertarse */
   setInterval(() => { if (w?.readyState === 1) w.send('ping'); }, 25e3);
+  /* al irse a otra página, el navegador puede dejar esta congelada con la conexión abierta: se corta, y si vuelve atrás se reconecta sola */
+  addEventListener('pagehide', () => w?.close());
   const empieza = (m, f) => { cierra(); oye = f; primero = m; abre(); };
   function cierra(olvida = true) { vez++; clearTimeout(reint); w?.close(); w = null; llave = null; corte = 0; if (olvida) guarda(null); }
   return {

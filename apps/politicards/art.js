@@ -255,6 +255,6 @@ ${[[27, 38], [25, 46], [27, 54], [31, 60], [73, 38], [75, 46], [73, 54], [69, 60
 <path d="M37 53q6-6 13-2q7-4 13 2q-6 3-13 1q-7 2-13-1z" fill="#6f4520"/><path d="M44 58q6 4 12 0q-1 5-6 5t-6-5z" fill="#7a1020"/><path d="M47 38q-2 9-1 11q4 3 8 0q1-2-1-11z" fill="#d6956c"/>
 <circle cx="41" cy="41" r="4" fill="#fff"/><circle cx="59" cy="41" r="4" fill="#fff"/><circle cx="42" cy="41.500" r="1.900" fill="#2a1512"/><circle cx="58" cy="41.500" r="1.900" fill="#2a1512"/><path d="M35 35q6-4 11 0M54 35q5-4 11 0" stroke="#6f4520" stroke-width="2.600" fill="none" stroke-linecap="round"/>
 <path d="M27 29L23 9l12 9 7-13 8 11 8-11 7 13 12-9-4 20q-23-7-46 0z" fill="#f6b72e" stroke="#8a5a0a" stroke-width="1.300" stroke-linejoin="round"/><path d="M27 29q23-7 46 0v4q-23-7-46 0z" fill="#d6951a"/>${[[23, 8, '#2470c2'], [42, 5, '#d62f3e'], [58, 5, '#d62f3e'], [77, 8, '#2470c2']].map(([x, y, c]) => curl(x, y, 2.600, c)).join('')}<path d="M50 19l3 4-3 4-3-4z" fill="#0f7c80"/></svg>`.replace(/(\d\.\d)00/g, '$1'); };
-/* el mismo retrato con el fondo de otro bando (Chaquetero) */
-const FONDO = { D: '#2f6396', I: '#a03a3c', N: '#a9781f' };
+/* el mismo retrato con el fondo de otro bando (Chaquetero) o partido */
+const FONDO = { D: '#2f6396', I: '#a03a3c', N: '#a9781f', pV: '#2f6b2a', pR: '#a03a78', pM: '#7d55ab' };
 const artS = (id, s) => { const h = art(id), o = (C[id] || HERO[id]).s; return !s || s === o ? h : h.replace(PIXBG[o], () => PIXBG[s]).replace(FONDO[o], FONDO[s]); };
