@@ -355,7 +355,7 @@ body:has(#modal:not([hidden])) #insp{z-index:50}[data-info]{cursor:help;user-sel
 @media(min-width:561px){.hist h3 small{order:1}}
 /* bocadillo a gritos */
 .bub.grito{z-index:3;max-width:none;white-space:nowrap;font:400 clamp(24px,7vw,46px)/1 var(--t);color:#c0152b;background:#ffe14d;border:5px solid #c0152b;border-radius:22px;padding:14px 20px;box-shadow:0 7px 0 #0005;transform-origin:var(--px,50%) 100%}.bub.grito.low{transform-origin:var(--px,50%) 0}.bub.grito::after{bottom:-19px;border-width:15px;border-top-color:#c0152b;border-bottom:0}.bub.grito.low::after{top:-19px;bottom:auto;border:15px solid transparent;border-bottom-color:#c0152b;border-top:0}
-@media(max-width:560px){.bub.grito{padding:12px 15px;margin-left:-14px}}
+@media(max-width:560px){.bub.grito{padding:12px 15px;margin-left:-14px}.bub.grito.largo{margin-left:0;font-size:clamp(17px,5.4vw,30px);padding:11px 12px;transform-origin:50% 100%}.bub.grito.largo.low{transform-origin:50% 0}}
 /* Bloquear: escudo dorado y macizo que asoma por todo el contorno */
 .mn.bl{margin:0 calc(var(--u)*.08)}.mn.bl .im{width:84%;border-color:#3a1f02;border-width:3px}.mn .esc{inset:-13% -15% -17%;filter:drop-shadow(0 0 2px #fff6) drop-shadow(0 5px 3px #0009)}.mn .esc.off{opacity:.35;filter:grayscale(1)}.mn.bl .tag{top:-13px}
 .bd:has(.mn:nth-child(5)){gap:calc(var(--u)*.04)}.bd:has(.mn:nth-child(5)) .mn.bl{margin:0 calc(var(--u)*.045)}
