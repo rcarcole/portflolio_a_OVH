@@ -298,4 +298,4 @@ const BARONES = [
   ['b_chivite', 'María Chivito', 'Navarra', 'yoli', 'becarios'], ['b_oscar', 'Óscar Lopezón', 'Comunidad de Madrid', 'ione', 'spin'], ['b_morant', 'Diana Morante', 'Comunitat Valenciana', 'ione', 'jefe'], ['b_alegria', 'Pilar Tristeza', 'Aragón', 'pedro', 'fuero'], ['b_montero', 'María Jesús Montera', 'Andalucía', 'yoli', 'plató']
 ].map(([id, n, ca, ba, v, im]) => { const h = { ...HERO[ba], id, n, ca, ba, v, im }; Object.defineProperty(HERO, id, { value: h }); HINT[id] = ca; PARTY[id] = PARTY[h.s === 'D' ? 'rojas' : 'pedro']; return h; });
 /* el mazo de cualquiera de ellos: el de su líder, sin su propia carta */
-const mazoRival = h => mazoVivo(HERO[h].ba || h).map(c => c === HERO[h].im ? HERO[h].s === 'D' ? 'indalecio' : 'alan' : c);
+const mazoRival = h => { const d = mazoVivo(HERO[h].ba || h), im = HERO[h].im; d.forEach((c, i) => { if (c === im) d[i] = [HERO[h].s === 'D' ? 'indalecio' : 'alan', 'cunado', 'becario', 'cm'].find(o => d.filter(x => x === o).length < 2); }); return d; };

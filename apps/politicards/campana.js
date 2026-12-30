@@ -2,11 +2,11 @@
    Una casilla: { t: tipo, x: desvío para pintarla, to: columnas de la fila siguiente a las que lleva, … }
    Tipos: c combate, e combate difícil, p enchufe, f fichajes, d despacho, s suceso, b jefe final */
 const TIPOC = {
-  c: ['Combate', 'Si ganas, dos fichajes.'], e: ['Combate difícil', 'Rival más fuerte. Si ganas, dos fichajes y un enchufe.'], p: ['Enchufe', 'Eliges un enchufe para toda la campaña.'],
+  c: ['Combate', 'Si ganas, fichas cartas para tu mazo.'], e: ['Combate difícil', 'Rival más fuerte. Si ganas, fichas cartas y además un enchufe.'], p: ['Enchufe', 'Eliges un enchufe para toda la campaña.'],
   f: ['Fichajes', 'Eliges dos cartas nuevas sin combatir.'], d: ['Despacho', 'Recuperas una vida política o quitas dos cartas de tu mazo.'], s: ['Suceso', 'Algo pasa, y tú decides.'], b: ['Jefe final', 'Lo último que hay entre tú y la Moncloa. Si ganas, se desbloquea.']
 };
-/* por filas: con quién se empieza y cómo se va endureciendo. hp: Vida, l: nivel de la máquina, v: si usa su ventaja */
-const FILAS = [{ hp: 16, l: 0 }, 0, { hp: 20, l: 1 }, { hp: 25, l: 1 }, 0, { hp: 30, l: 1, v: 1 }, 0, { hp: 35, l: 1, v: 1 }], COLS = 4, DIFICIL = 4;
+/* por filas: con quién se empieza y cómo se va endureciendo. hp: Vida, l: nivel de la máquina, v: si usa su ventaja, k: lo complicadas que son sus cartas (`nivel`) */
+const FILAS = [{ hp: 16, l: 0, k: 1 }, 0, { hp: 20, l: 1, k: 1 }, { hp: 25, l: 1, k: 2 }, 0, { hp: 30, l: 1, v: 1, k: 2 }, 0, { hp: 35, l: 1, v: 1 }], COLS = 4, DIFICIL = 4;
 /* los líderes de cada bando, en el orden en que salen de jefe en la campaña del otro. Se empieza con uno de cada, el que elija quien juega; ese se salta */
 const ORDEN = { I: ['pedro', 'yoli', 'ione', 'tabernero'], D: ['rojas', 'mariano', 'canas', 'mariscal'] };
 const JEFE = { pedro: ['fuero', 'jefe'], rojas: ['fuero', 'spin'], yoli: ['jefe', 'spin'], ione: ['spin', 'becarios'], tabernero: ['jefe', 'plató'], mariano: ['fuero', 'jefe'], canas: ['plató', 'spin'], mariscal: ['spin', 'jefe'] };
@@ -47,6 +47,25 @@ function alOtroBando(N, h) {
 }
 /* pone de jefe a quien toque, según los desbloqueados */
 function ponJefe(c, abiertos) { c.jefe = jefeDe(c.h, abiertos); c.map[c.map.length - 1] = [casJefe(c.h, c.jefe)]; }
+/* lo que cuesta entender una carta: 1, una línea; 2, algo más; 3, hay que pararse a leerla. Va por lo largo del texto, salvo las que solo sirven con otras */
+const LIADAS = 'petro launa razonada diarreo anticipadas marhuelga semper escolapio escanes juez millan rotonda'.split(' ');
+const nivel = c => { const n = C[c].x.length; return n > 75 ? 3 : n > 47 || LIADAS.includes(c) ? 2 : 1; };
+/* mazo de salida: pocas cartas, fáciles y casi todas en pareja (las dos últimas, sueltas). Se empieza sencillo y el mazo se va haciendo con los fichajes */
+const SALIDA = {
+  pedro: 'becario corresponsal patxi cunado balos illa mani yosi', yoli: 'becario corresponsal silvan cunado rufete broncasi mani yosi', ione: 'copas cm patxi cunado felipe360 andorra mani yosi', tabernero: 'becario copas cunado patxi alfonsi conseguiras mani yosi',
+  rojas: 'indalecio blanque cunado cuesta gamberro losgritos fruta petardos', mariano: 'becario blanque cunado titan aguirre buxade fruta juanma', canas: 'becario blanque rosca cunado fokas gamberro fruta reconquista', mariscal: 'aquiles hbtu yados fokas cunado gamberro fruta reconquista'
+};
+const mazoSalida = h => { const L = SALIDA[h].split(' '); return [HERO[h].s === 'D' ? 'trum' : 'inmaduro', ...L, ...L.slice(0, -2)]; };
+/* el mazo de un rival según la fila: en las primeras, solo con cartas fáciles. Las complicadas se cambian por las de salida de su líder y otras sencillas */
+function mazoFila(f, r) {
+  const d = mazoRival(f), k = FILAS[r]?.k; if (!k) return d;
+  const L = d.filter(c => nivel(c) <= k || FIJAS.includes(c)), mas = [...mazoSalida(HERO[f].ba || f), ...shuffle(POOL(HERO[f].s).filter(c => nivel(c) <= k)).flatMap(c => [c, c])];
+  for (const c of mas) { if (L.length >= DECK) break; if (c !== HERO[f].im && !FIJAS.includes(c) && L.filter(x => x === c).length < 2) L.push(c); } return L;
+}
+/* cuántas cartas se fichan al ganar en cada fila: al principio más, que el mazo es corto */
+const fichajes = r => r < 3 ? 3 : 2;
+/* fichajes que se ofrecen: los complicados, solo después de los premios del tercer combate. r: fila superada, o -1 */
+const fichables = (h, r) => POOL(HERO[h].s).filter(c => C[c].c > 1 && (r > 3 || nivel(c) < 3));
 /* a qué casillas se puede ir. pos: última superada, [fila, columna], o null al empezar */
 const sigue = (N, pos) => pos ? N[pos[0]][pos[1]].to.map(c => [pos[0] + 1, c]) : N[0].flatMap((n, c) => n ? [[0, c]] : []);
 /* Sucesos: título, texto y dos opciones, [botón, lo que pasa, efectos]. Efectos: enchufe (n al azar), carta (id), alazar (tipo), ficha (elegir entre tres),
