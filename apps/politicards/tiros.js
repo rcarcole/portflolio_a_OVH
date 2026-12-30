@@ -1,6 +1,8 @@
 /* PolitiCards · lo que lanza cada carta cuando hace algo a distancia. Dibujos propios en 64x64. */
 const K0 = 'stroke="#241a1c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
 const TIRO = {
+  balon: `<circle cx="32" cy="32" r="25" fill="#fdfbf4" ${K0}/><path d="M32 22l10 7-4 12H26l-4-12z" fill="#23262b"/><path d="M32 22V8M42 29l13-5M38 41l8 12M26 41l-8 12M22 29L9 24" stroke="#23262b" stroke-width="3"/><path d="M25 8h14l-7 6zM56 21l1 14-6-5zM8 21L7 35l6-5zM42 56l8-7-1-3-8 4zM22 56l-8-7 1-3 8 4z" fill="#23262b"/>`,
+  fuel: `<path d="M32 5c9 15 19 25 19 36a19 19 0 0 1-38 0C13 30 23 20 32 5z" fill="#1c1b20" ${K0}/><path d="M22 36c-2 7 1 13 7 16" fill="none" stroke="#6d6a7c" stroke-width="4" stroke-linecap="round"/>`,
   platano: `<path d="M12 14c2 24 16 38 40 38 4 0 5-5 1-6C36 43 25 32 21 12c-1-4-9-3-9 2z" fill="#ffd735" ${K0}/><path d="M12 13l1-6 6-1 2 6zM51 46l5 1-1 5-5 0z" fill="#6b4a1c"/><path d="M18 20c4 14 13 23 27 27" fill="none" stroke="#d99f12" stroke-width="3" stroke-linecap="round"/>`,
   manzana: `<path d="M32 20c-9-8-23-3-23 13 0 13 9 24 16 24 4 0 4-2 7-2s3 2 7 2c7 0 16-11 16-24 0-16-14-21-23-13z" fill="#e0312f" ${K0}/><path d="M32 20c0-6 1-10 4-13" fill="none" stroke="#6b4a1c" stroke-width="4" stroke-linecap="round"/><path d="M36 13c4-7 11-8 16-6-2 6-9 9-16 6z" fill="#4fa83a" ${K0}/><path d="M17 27c-3 4-3 9-1 13" fill="none" stroke="#ff9a8c" stroke-width="4" stroke-linecap="round"/>`,
   naranja: `<circle cx="32" cy="35" r="23" fill="#ff9320" ${K0}/><path d="M32 13c6-8 14-8 18-5-3 7-11 9-18 5z" fill="#4fa83a" ${K0}/><g fill="#d96c05"><circle cx="24" cy="42" r="2"/><circle cx="35" cy="48" r="2"/><circle cx="43" cy="37" r="2"/><circle cx="33" cy="33" r="2"/></g><path d="M16 29c2-5 6-8 10-9" fill="none" stroke="#ffd08a" stroke-width="4" stroke-linecap="round"/>`,
@@ -39,14 +41,14 @@ const TIRO = {
 const INFLU = ['movil', 'portatil', 'micro'];
 const LANZA = {
   fruta: ['platano', 'manzana', 'naranja'], fango: ['barro'], jarabe: ['jarabe'], debate: ['micro'], mocion: ['papeleta'], cordon: ['cinta'], pin: ['pin'],
-  gayarda: INFLU, felipe360: INFLU, toni: ['micro'], losgritos: ['micro'], conseguiras: ['micro'], cuesta: ['micro'], alfonsi: ['micro'], tertulia: ['micro'],
-  blanque: ['periodico'], petardos: ['petardo'], broncasi: ['moneda'], rosca: ['mando'], silvan: ['tijeras'],
-  patxi: ['mazo'], tallado: ['carpeta'], echenique: ['tuit'], titan: ['carne'], paje: ['tomate'], loldo: ['mascarilla'], ardilla: ['bellota'], motosierra: ['motosierra'],
+  gayarda: INFLU, gurtel: ['moneda'], toni: ['micro'], losgritos: ['micro'], cuesta: ['micro'], tertulia: ['micro'],
+  blanque: ['periodico'], petardos: ['petardo'], okdiablo: ['movil'], galeote: ['movil'], almeida: ['balon'], delval: ['jarra'], hilillos: ['fuel'], barullo: ['micro'], sexter: ['mando'], pubico: ['periodico'], rosca: ['mando'], silvan: ['tijeras'],
+  patxi: ['mazo'], tallado: ['carpeta'], echenique: ['tuit'], paje: ['tomate'], loldo: ['mascarilla'], ardilla: ['bellota'], motosierra: ['motosierra'],
   juez: ['citacion'], tejero: ['tricornio'], funcionario: ['sello'], labordeta: ['mochila'], tezanillos: ['encuesta'],
   ione: ['megafono'], yoli: ['reloj'], mariano: ['at'], tabernero: ['jarra']
 };
 /* de qué color salpica al llegar */
-const SALPICA = { platano: '#ffe680', manzana: '#ff8f7d', naranja: '#ffb14d', tomate: '#e63524', barro: '#6f4a26', jarabe: '#a4581f', petardo: '#ffb21e', jarra: '#ffd35c', bellota: '#c8842f', moneda: '#ffdc6b', carne: '#5fd11f' };
+const SALPICA = { fuel: '#1c1b20', platano: '#ffe680', manzana: '#ff8f7d', naranja: '#ffb14d', tomate: '#e63524', barro: '#6f4a26', jarabe: '#a4581f', petardo: '#ffb21e', jarra: '#ffd35c', bellota: '#c8842f', moneda: '#ffdc6b', carne: '#5fd11f' };
 /* en pixel art, el dibujo se reduce a 24 puntos y se amplía sin suavizar */
 const PIXT = {};
 const tiroSvg = k => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">${TIRO[k]}</svg>`;

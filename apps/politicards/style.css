@@ -411,3 +411,23 @@ body:has(#modal:not([hidden])) #insp{z-index:50}[data-info]{cursor:help;user-sel
 #flecha{opacity:.8}.rmano .back,.mn,#s1 .pw{transition:translate .16s,scale .16s}
 .rmano .rmira{translate:0 calc(var(--u)*.07)}.rmano .rcoge{translate:0 calc(var(--u)*.15);z-index:9}.rmano .rmira,.rmano .rcoge{box-shadow:0 0 0 2px #fff,0 0 12px 4px #ffe37a}
 .mn.rmira .im,.ld.rmira .im,.pw.rmira{box-shadow:0 0 0 3px #fff,0 0 12px 5px #ffe37a}.mn.rcoge,.pw.rcoge{translate:0 calc(var(--u)*.08);scale:1.06}.mn.rcoge .im,.pw.rcoge{box-shadow:0 0 0 4px #fff,0 0 16px 7px #ff5a3c}
+/* cárcel: una celda de hormigón y barrotes, sin números, para que no parezca un esbirro en juego */
+.mn.preso .im{position:relative;border-radius:5px;border:5px solid #59626b;outline:2px solid #14171b;background:#2b2f36;box-shadow:none;filter:none}.mn.preso .im svg{filter:grayscale(1) brightness(.85)}.mn.preso .im span{position:relative;justify-content:flex-start;text-align:left;padding:0 calc(var(--u)*.3) 0 6px;background:#59626b;color:#fff}
+.rejas{position:absolute;inset:0 0 18%;pointer-events:none;background:linear-gradient(#59626b,#8b959e 40%,#3a4047) 0 12%/100% 8px no-repeat,linear-gradient(#59626b,#8b959e 40%,#3a4047) 0 92%/100% 8px no-repeat,repeating-linear-gradient(90deg,transparent 0 calc(var(--u)*.155),#14171b 0 calc(var(--u)*.165),#dfe5ea 0 calc(var(--u)*.185),#8b959e 0 calc(var(--u)*.205),#3a4047 0 calc(var(--u)*.22))}.sm .mn .rejas{inset:0}
+.mn.preso>i,.mn.preso>.pip{display:none}.mn.preso .tag{background:#14171b;color:#ffd65c}
+.cand{position:absolute;right:calc(var(--u)*-.07);bottom:calc(var(--u)*-.06);width:calc(var(--u)*.38);pointer-events:none;filter:drop-shadow(0 2px 2px #000a)}.cand svg{display:block;width:100%}.cand b{position:absolute;inset:43% 0 6%;display:flex;align-items:center;justify-content:center;font:900 calc(var(--u)*.2)/1 var(--t);color:#14171b}
+/* la celda al abrirse, por encima del esbirro ya libre */
+.celda{position:fixed;pointer-events:none}.celda .hoja{position:absolute;inset:0;transform-origin:0 50%;border:5px solid #59626b;outline:2px solid #14171b;border-radius:5px;box-shadow:0 6px 14px #0007}.celda .rejas{inset:0}
+/* pelea entre dos esbirros: nube de polvo y golpes */
+.rina{position:fixed;width:0;height:0;font-size:var(--w)}.rina div{filter:drop-shadow(2px 0 0 #6b5236) drop-shadow(-2px 0 0 #6b5236) drop-shadow(0 2px 0 #6b5236) drop-shadow(0 -2px 0 #6b5236)}.rina i{position:absolute;width:.56em;height:.52em;margin:-.27em;border-radius:50%;background:radial-gradient(circle at 45% 35%,#f6ead2 52%,#f6ead200 0),#dcc7a2;scale:var(--t);animation:polvo .3s infinite alternate ease-in-out}.rina i.os{background:radial-gradient(circle at 40% 32%,#e6d4b2 50%,#e6d4b200 0),#c4a97e}@keyframes polvo{from{transform:translate(-.09em,.06em) scale(.82)}to{transform:translate(.09em,-.07em) scale(1.16)}}
+.rina u{position:absolute;width:.11em;height:.11em;margin:-.055em;border-radius:50%;background:#c9b086;scale:var(--t);animation:mota .62s infinite ease-out}@keyframes mota{from{transform:rotate(var(--a)) translateX(.7em);opacity:.95}to{transform:rotate(var(--a)) translateX(1.75em);opacity:0}}
+.golpe{position:fixed;font-family:var(--t);font-weight:900;font-style:normal;color:#ffd65c;-webkit-text-stroke:.16em #241a1c;paint-order:stroke fill;white-space:nowrap}b.golpe{color:#fff}
+/* carta descartada, de espaldas en el centro */
+.tira{position:absolute;width:var(--w);height:calc(var(--w)*1.38);left:calc(var(--w)/-2);top:calc(var(--w)*-.69);filter:drop-shadow(0 9px 12px #0008)}.tira .back{inset:0}.tira canvas{position:absolute;pointer-events:none}
+/* daño subido por un esbirro como Escolapio, y el esbirro que lo sube */
+b.mas{display:inline-block;padding:0 .32em;border-radius:.3em;background:#ffd23f;color:#8a0f1f;font-size:1.18em;line-height:1.1;box-shadow:0 0 0 2px #8a0f1f}
+.mn.suma .im{box-shadow:0 0 0 3px #fff,0 0 0 7px #ffd23f,0 0 26px 11px #ffd23f!important;animation:pul .5s infinite alternate}
+
+/* Dani Desalojo: los porteros */
+.desa{position:fixed;width:0;height:0}.port{position:absolute}.port svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 6px 4px #0006)}.pierna{transform-origin:50% 64%}.desa.anda .pierna{animation:zancada .27s infinite alternate ease-in-out}.desa.anda .pierna.otra{animation-direction:alternate-reverse}@keyframes zancada{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}@media(prefers-reduced-motion:reduce){.desa.anda .pierna{animation:none}}
+#news i{font-style:normal;color:#c21f2c}
