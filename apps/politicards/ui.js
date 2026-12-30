@@ -6,7 +6,7 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem('pc-' + k)
 const save = (k, v) => { try { v === null ? localStorage.removeItem('pc-' + k) : localStorage.setItem('pc-' + k, JSON.stringify(v)); } catch { } };
 const set = load('set', { mute: false, fast: false, lvl: 1 });
 PXON = set.px !== false;
-const MAXMZ = 10; let MZ = load('mazos', null), camp = load('camp', null), rec = load('rec', { w: 0, l: 0, runs: 0 });
+const MAXMZ = 10; let MZ = load('mazos', null), camp = null, rec = load('rec', { w: 0, l: 0, runs: 0 });
 let M = null, S = null, view = 0, sel = null, busy = false, seen = new Set(), run = 0;
 /* cola de animaciones: la partida (S) va siempre por delante y lo que se ve la sigue */
 let Q = [], cur = null, pumping = 0, aiOn = 0;
@@ -193,7 +193,7 @@ function foresee(s, over) {
 }
 let fcO = null; const hoverT = el => { const r = el?.closest?.('[data-r]')?.dataset.r || null, k = sel && r && sel.g.includes(r) ? r : null; if (k !== fcO) { fcO = k; foresee(sel, k); } };
 const IC = { flag: 'M5 21V4M5 4h13l-3 4.5 3 4.5H5', redo: 'M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5', note: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', log: 'M4 6h2M10 6h10M4 12h2M10 12h10M4 18h2M10 18h10', snd: 'M4 9v6h4l5 4V5L8 9zM16 9q3 3 0 6M18 6q6 6 0 12', mute: 'M4 9v6h4l5 4V5L8 9zM16 9l6 6M22 9l-6 6', x: 'M5 5l14 14M19 5L5 19', ff: 'M3 6l8 6-8 6zM12 6l8 6-8 6z' };
-const ico = k => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[k]}"/></svg>`;
+const ico = (k, d = IC[k]) => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 
 /* ---------- hemiciclo: 350 escaños según la diferencia de Vida ---------- */
 const DOTS = (() => { const R = [...Array(8)].map((_, i) => 42 + i * 8.6), T = R.reduce((a, b) => a + b), n = R.map(r => Math.round(SEATS * r / T)); n[7] += SEATS - n.reduce((a, b) => a + b); return R.flatMap((r, k) => [...Array(n[k])].map((_, i) => [i / (n[k] - 1), r])).sort((a, b) => a[0] - b[0] || a[1] - b[1]); })();
@@ -209,7 +209,7 @@ const nextVote = r => Math.ceil((r + 1) / 3) * 3;
 function congress() {
   const a = S.p[view], b = S.p[1 - view], r = nextVote(S.round), w = a.hp === b.hp ? 'Vais empatados: se decidiría a suertes.' : `Ahora mismo elegiría ${a.hp > b.hp ? HERO[a.hero].n : HERO[b.hero].n}.`;
   const sa = seats(S, view);
-  dialog('El Congreso', `<p>${HERO[a.hero].n}: <b>${sa}</b> escaños. ${HERO[b.hero].n}: <b>${SEATS - sa}</b>.</p><dl><dt>Qué mide</dt><dd>La diferencia de Vida entre los líderes. Con la misma Vida hay 175 a 175, y cada punto de ventaja vale 3 escaños.</dd><dt>Votación</dt><dd>En las rondas 3, 6, 9… quien tenga más escaños elige la ley. Próxima: ronda ${r}. ${w}</dd><dt>Premio</dt><dd>La primera vez que empieces tu turno con ${MAJ} escaños o más (12 de Vida de ventaja), recibes la carta Real Decreto: ${C.decreto.x} ${a.pres ? 'Ya lo has recibido.' : ''}</dd></dl>`, [['Vale', close]]);
+  dialog('El Congreso', `<p>${HERO[a.hero].n}: <b>${sa}</b> escaños. ${HERO[b.hero].n}: <b>${SEATS - sa}</b>.</p><dl><dt>Qué mide</dt><dd>La diferencia de Vida entre los líderes. Con la misma Vida hay 175 a 175, y cada punto de ventaja vale 3 escaños.</dd><dt>Votación</dt><dd>En las rondas 3, 6, 9… quien tenga más escaños elige la ley. Próxima: ronda ${r}. ${w}</dd><dt>Premio</dt><dd>La primera vez que empieces tu turno con ${MAJ} escaños o más (12 de Vida de ventaja), recibes la carta Real Decreto: ${C.decreto.x} ${S.dec ? `Contra el jefe final, solo desde la ronda ${S.dec}, y vale para los dos. ` : ''}${a.pres ? 'Ya lo has recibido.' : ''}</dd></dl>`, [['Vale', close]]);
 }
 /* ---------- sinergias ---------- */
 function synH(st, p) { return TYPES.map(t => [t, cnt(st, p, t)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).map(([t, n]) => `<button data-syn="${t}" class="${n > 2 ? 'x3' : n > 1 ? 'x2' : ''}" aria-label="${SYN[t][0]}, ${n} de 3">${SYN[t][0]} ${Math.min(3, n)}/${n > 1 ? 3 : 2}</button>`).join(''); }
@@ -239,7 +239,7 @@ function shell() {
 const myTurn = () => S && !busy && !S.over && !S.vote && S.act === view && !(M.ai && S.act === 1);
 /* dorso de las cartas: siempre con el color y el nombre del partido del líder, sea cual sea el rival */
 const PARTIDO = { pedro: ['dI', 'PSAE'], yoli: ['dR', 'Restar'], ione: ['dM', 'Pudimos'], tabernero: ['dM', 'Pudimos'], mariscal: ['dV', 'Nox'], mariano: ['dD', 'PAPE'], rojas: ['dD', 'PAPE'], canas: ['dD', 'PAPE'] };
-const dorso = (p, c = 'back') => { const [k, n] = PARTIDO[S.p[p].hero]; return `class="${c} ${k}" data-p="${n}"`; };
+const dorso = (p, c = 'back') => { const h = S.p[p].hero, [k, n] = PARTIDO[HERO[h].ba ? base(h) : h]; return `class="${c} ${k}" data-p="${n}"`; };
 /* mano del rival: en PC asoma en abanico por arriba; en el móvil, una fila entera bajo los botones */
 function dorsos(n, el, p) {
   if (el.children.length === n) return; const m = (n - 1) / 2;
@@ -882,7 +882,7 @@ const deckOf = (h, mz) => { const m = mz && MZ.find(x => x.id === mz && x.h === 
 const limpiaMz = (h, d) => { const ok = new Set(paraMazo(h)), n = {}; return d.filter(c => ok.has(c) && (n[c] = (n[c] || 0) + 1) <= 2).slice(0, DECK); };
 /* la primera vez se pasan los del editor antiguo, uno por líder; el recomendado no cuenta */
 if (!Array.isArray(MZ)) { const v = load('decks', {}) || {}; MZ = Object.keys(v).filter(h => HERO[h] && v[h]?.length === DECK && [...v[h]].sort().join() !== autoDeck(h).sort().join()).map((h, i) => ({ id: 'v' + i, n: HERO[h].n, h, d: v[h] })); save('mazos', MZ); }
-MZ = MZ.filter(m => m && HERO[m.h] && Array.isArray(m.d)).slice(0, MAXMZ).map(m => ({ id: String(m.id), n: String(m.n || HERO[m.h].n), h: m.h, d: limpiaMz(m.h, m.d) })); if (camp) camp.deck = okDeck(camp.h, camp.deck);
+MZ = MZ.filter(m => m && HERO[m.h] && Array.isArray(m.d)).slice(0, MAXMZ).map(m => ({ id: String(m.id), n: String(m.n || HERO[m.h].n), h: m.h, d: limpiaMz(m.h, m.d) })); 
 /* ---------- pruebas: solo en el PC de casa. El rival juega cartas pero no ataca. No se guarda ni cuenta ----------
    Primero salen las cartas nuevas (nw: 2, de los dos bandos), luego las retocadas y otra copia de las nuevas */
 const HAYPRUEBAS = /^(localhost|127\.|192\.168\.|10\.|$)/.test(location.hostname);
@@ -919,7 +919,7 @@ function start(a, b, m, S0) {
 }
 /* ---------- presentación: cara a cara, una frase real de cada uno y se abre el tablero ---------- */
 async function intro() {
-  const id = run, G = $('#game'), H = S.p.map(P => HERO[P.hero]), co = lados(H[0].id, H[1].id), st = M.camp ? STG[M.st ?? camp?.st ?? 0] : null, k = set.fast ? .6 : 1; let next = () => { }, off = false;
+  const id = run, G = $('#game'), H = S.p.map(P => HERO[P.hero]), co = lados(H[0].id, H[1].id), st = M.camp ? M.riv : null, k = set.fast ? .6 : 1; let next = () => { }, off = false;
   const line = (a, b) => phrase(a, LORE[a].filter(x => !x[4] || x[2]), b) || [HERO[a].pn, ''];
   const ds = H[0].id === H[1].id || cusd(H[0].id) || cusd(H[1].id) ? [] : DUEL.filter(d => d.includes(H[0].id) && d.includes(H[1].id)), D = ds.length && (!bag.duel?.includes(ds[0][2].slice(0, 28)) || Math.random() < .5) ? fresh('duel', ds.map(d => [d[2], d])) [1] : null, first = D && D[0] === H[1].id ? 1 : 0;
   const q = D ? H.map((h, p) => [D[p === first ? 2 : 3], D[4]]) : [line(H[0].id, H[1].id), line(H[1].id, H[0].id)], half = (p, c) => `<div class="hf ${c} ${co[p]}"><div class="ray"></div><div class="pt">${art(H[p].id)}</div><div class="nmp"><h2>${H[p].n}</h2><p>${HINT[H[p].id]}</p></div><div class="qt"><p></p><small>${q[p][1]}</small></div></div>`;
@@ -970,7 +970,7 @@ function finish() {
   if (M.ai && !M.net && !M.prueba) { won ? rec.w++ : rec.l++; save('rec', rec); informa(M.motivo ? 'rinde' : tie ? 'empate' : won ? 'gana' : 'pierde'); }
   music('fin'); if (!set.mute && audio()) MUS.once(won ? 'gana' : 'pierde', ac, Math.max(mvol(), .32));
   if (won) for (let i = 0; i < 46; i++) pop('conf', '', Math.random() * innerWidth, 0, 4600, `top:-30px;--dx:${Math.random() * 160 - 80}px;animation-delay:${Math.random()}s;background:${pick(['#fff', '#fff', '#f3d6a0', '#f6b72e'])}`);
-  const id = run, h = tie ? 0 : S.p[l].hero, q = h && (cusd(h) ? ['Me has vencido.'] : DESPEDIDA[h]); if (!h || !$('#game')) return papeles(tie, w, l, won);
+  const id = run, h = tie ? 0 : S.p[l].hero, q = h && (cusd(h) ? ['Me has vencido.'] : DESPEDIDA[h]); if (!h || !q || !$('#game')) return papeles(tie, w, l, won);
   close(); aviso(''); const sigue = () => { if (id !== run) return; removeEventListener('pointerdown', sigue); if (hecho) return; hecho = 1; habla.innerHTML = ''; papeles(tie, w, l, won); }; let hecho = 0;
   $('#h' + l)?.classList.add('vencido'); setTimeout(() => { if (id !== run || hecho) return; bubble('h' + l, q); sfx.talk(HERO[h].n); addEventListener('pointerdown', sigue); setTimeout(sigue, q[1] ? 5200 : 2600); }, 500);
 }
@@ -990,40 +990,120 @@ const wireDl = (root, cb) => root.querySelectorAll('[data-dl]').forEach(b => { c
 /* ventajas de cada bando en la campaña, para la ficha del líder y el mapa */
 const FOE = { donante: 'Su líder empieza con 6 de Vida más.', asesor: 'Su poder cuesta 1.', becarios: 'Empieza con un Becario 1/3 en la mesa.', jefe: 'Empieza con una carta más.', 'plató': 'Empieza con 1 de Oro extra.', spin: 'Su primer esbirro de cada turno entra con +1 de Ataque.', fuero: 'Gana 1 de Aforamiento cada turno.' };
 const foeAdv = s => [...(s.perks || []).map(p => [PERK[p][0], FOE[p]]), ...(s.board || []).map(c => [C[c].n, `Empieza con ella en la mesa: ${C[c].a}/${C[c].h}. ${C[c].x}`])];
-const adv = p => !M?.camp ? [] : p === 1 ? foeAdv(STG[M.st ?? camp?.st ?? 0]) : (S.p[0].perks || []).map(k => PERK[k]);
-const advBox = p => { if (!M?.camp) return ''; const s = STG[M.st ?? camp?.st ?? 0], L = adv(p), hp = p ? `<li><b>${s.hp + (s.perks?.includes('donante') ? 6 : 0)} de Vida</b> al empezar</li>` : ''; return L.length || hp ? `<div class="gl why adv"><b>${p ? `Rival de ${s.n}` : 'Tus enchufes'}</b><ul>${hp}${L.map(([n, x]) => `<li><b>${n}</b> ${x}</li>`).join('')}</ul></div>` : ''; };
+const adv = p => !M?.camp ? [] : p === 1 ? foeAdv(M.riv || {}) : (S.p[0].perks || []).map(k => PERK[k]);
+const advBox = p => { if (!M?.camp) return ''; const s = M.riv || { n: 'campaña', hp: S.p[1].max }, L = adv(p), hp = p ? `<li><b>${s.hp} de Vida</b> al empezar</li>` : ''; return L.length || hp ? `<div class="gl why adv"><b>${p ? s.d === 'Jefe final' ? s.n : `Rival: ${s.n}` : 'Tus enchufes'}</b><ul>${hp}${L.map(([n, x]) => `<li><b>${n}</b> ${x}</li>`).join('')}</ul></div>` : ''; };
 
-/* ---------- campaña ---------- */
-const STG = [
-  { n: 'Aragón', d: '8 de febrero', x: 'Primera parada del año electoral. Rival flojo de moral.', hp: 16, lvl: 0 },
-  { n: 'Castilla y León', d: '15 de marzo', x: 'Mucha provincia y poco público.', hp: 20, lvl: 1 },
-  { n: 'Andalucía', d: '17 de mayo', x: 'El rival empieza con una rotonda ya inaugurada.', hp: 24, lvl: 1, board: ['rotonda'] },
-  { n: 'Fuego amigo', d: 'Verano', x: 'Primarias internas. El rival es de los tuyos, que es peor.', hp: 26, lvl: 1, own: 1, perks: ['jefe'] },
-  { n: 'El debate', d: 'Noviembre', x: 'Cara a cara en la tele. El rival trae su propio relato.', hp: 28, lvl: 2, perks: ['spin'] },
-  { n: 'Generales', d: '29 de noviembre', x: 'El rival llega con donante y aforamiento.', hp: 28, lvl: 2, perks: ['donante', 'fuero'] },
-  { n: 'La hemeroteca', d: 'Investidura', x: 'Jefe final: tú mismo hace cuatro años, con tu mazo exacto y tus propias palabras.', hp: 34, lvl: 2, self: 1, perks: ['plató'] }
-];
-function newCamp(h) {
-  const my = HERO[h].s, foes = shuffle(Object.keys(HERO).filter(k => HERO[k].s !== my)), own = pick(Object.keys(HERO).filter(k => HERO[k].s === my && k !== h));
-  const d = mazoVivo(h).filter(c => C[c].c <= 5); camp = { h, deck: [HERO[h].s === 'D' ? 'trum' : 'inmaduro', ...shuffle(d).slice(0, 17)], st: 0, lives: 3, perks: [], foes: STG.map((s, i) => s.self ? h : s.own ? own : foes[i % foes.length]), rw: [] }; save('camp', camp); campMap();
+/* ---------- campaña: el mapa, los sucesos y los rivales están en campana.js ----------
+   Hay dos a la vez, una por bando: CAMPS = { I, D }. camp es la que se está viendo o jugando.
+   camp = { v: 2, id, h: líder, deck, mas: cartas fichadas, lives, perks, map, pos: última casilla superada, en: casilla del combate en juego, jefe, mod: Vida de más o de menos del próximo rival, rw: premios sin recoger }
+   rec.ini: los dos líderes con los que se empezó, [izquierda, derecha]. rec.des: los desbloqueados; solo crece y no depende de las campañas */
+if (!Array.isArray(rec.ini)) rec.des = []; else rec.des = [...new Set([...rec.ini, ...(rec.des || [])])].filter(h => HERO[h]);
+const abierto = h => rec.des.includes(h), base = h => HERO[h].s === 'D' ? 'rojas' : 'pedro', deBando = s => rec.des.filter(h => HERO[h].s === s);
+const LADO = { I: 'Izquierda', D: 'Derecha' };
+/* una campaña guardada que ya no valga (líder, rival o casilla que no existen) se descarta; los desbloqueados se quedan */
+const valeC = c => !!c && !!HERO[c.h] && Array.isArray(c.deck) && (!(c.v >= 2) || Array.isArray(c.map) && c.map.flat().every(n => !n || TIPOC[n.t] && (!n.f || HERO[n.f]) && (n.t !== 's' || SUCESOS[n.s])));
+const mapaDe = h => { const s = HERO[h].s, ab = [...new Set([...deBando(s), h])], jefe = jefeDe(h, ab); return { map: nuevoMapa(h, jefe), jefe }; };
+/* una campaña de las de antes del mapa sigue en él, a la misma altura y con el mismo mazo, vidas y enchufes */
+function alDia(c) {
+  c.deck = okDeck(c.h, c.deck); if (c.v === 2) { alDiaMapa(c.map); c.v = 3; } if (c.v === 3) return c;
+  const o = mapaDe(c.h); let pos = null; for (let i = [0, 1, 3, 4, 6, 7, 8][c.st] || 0; i > 0; i--) pos = pick(sigue(o.map, pos)); return { v: 3, id: Date.now(), h: c.h, deck: c.deck, mas: c.deck.slice(18), lives: c.lives || 3, perks: c.perks || [], ...o, pos, en: null, mod: 0, rw: c.rw || [] };
 }
+const CAMPS = { I: null, D: null }; { const v = load('camps', null), una = load('camp', null); for (const c of [una, v?.I, v?.D]) if (valeC(c)) CAMPS[HERO[c.h].s] = alDia(c); save('camps', CAMPS); save('camp', null); }
+const guardaC = () => { CAMPS[HERO[camp.h].s] = camp; save('camps', CAMPS); };
+const casilla = p => camp.map[p[0]][p[1]];
+function creaCamp(h) {
+  const d = mazoVivo(h).filter(c => C[c].c <= 5);
+  camp = { v: 3, id: Date.now() + (HERO[h].s === 'D' ? 1 : 0), h, deck: [HERO[h].s === 'D' ? 'trum' : 'inmaduro', ...shuffle(d).slice(0, 17)], mas: [], lives: 3, perks: [], ...mapaDe(h), pos: null, en: null, mod: 0, rw: [] }; guardaC();
+}
+/* la primera vez, en campaña o en partida rápida: un líder de cada bando. Si hay una campaña a medias de antes, el suyo ya está elegido */
+function eligeDos(sig) {
+  leave(); music('menu'); const el = { I: CAMPS.I?.h, D: CAMPS.D?.h }, fijo = { ...el };
+  app.innerHTML = `<div class="page dos">${CRUZ}<header><h2>Elige a tus dos líderes</h2></header><p>Uno de cada bando. Con cada uno tienes una campaña, y puedes ir alternando. <b>El de izquierdas desbloquea a los de izquierdas, y el de derechas, a los de derechas.</b> Los desbloqueados sirven para la campaña y la partida rápida. En multijugador están los ocho.</p>${['I', 'D'].map(s => `<h3>${LADO[s]}</h3><div class="heroes">${Object.values(HERO).filter(h => h.s === s).map(h => tarjeta(h)).join('')}</div>`).join('')}<div class="dosb"><button class="btn big" id="ok2"></button></div></div>`;
+  const pinta = () => { app.querySelectorAll('[data-k]').forEach(b => { const s = HERO[b.dataset.k].s; b.setAttribute('aria-pressed', el[s] === b.dataset.k); b.classList.toggle('no', !!el[s] && el[s] !== b.dataset.k); }); const b = $('#ok2'); b.disabled = !(el.I && el.D); b.textContent = b.disabled ? el.I ? 'Falta el de derechas' : el.D ? 'Falta el de izquierdas' : 'Elige uno de cada' : `Empezar con ${HERO[el.I].n} y ${HERO[el.D].n}`; };
+  app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const h = b.dataset.k, s = HERO[h].s; if (fijo[s] && fijo[s] !== h) return dialog('Ya tienes una campaña', `<p>Estás a medias con ${HERO[fijo[s]].n}, así que empiezas con ese líder.</p>`, [['Vale', close]]); el[s] = h; sfx.talk(HERO[h].n); pinta(); });
+  $('#bk').onclick = menu; const ya = () => { close(); sfx.gavel(); rec.ini = [el.I, el.D]; rec.des = [...rec.ini]; save('rec', rec); for (const s of ['D', 'I']) if (!CAMPS[s]) creaCamp(el[s]); (sig || campMap)(); };
+  $('#ok2').onclick = () => { sfx.card(); dialog('¿Seguro?', `<p><b>${HERO[el.I].n}</b> y <b>${HERO[el.D].n}</b> serán tus dos líderes, y <b>luego no se pueden cambiar</b>.</p><p>Los otros seis se quedan bloqueados en la campaña y en la partida rápida. Se desbloquean de uno en uno, ganando campañas con su bando.</p><p>En multijugador puedes usar a los ocho desde ya.</p>`, [['Empezar', ya], ['Volver a elegir', close]]); }; pinta();
+}
+const vidaDe = n => n.hp + camp.mod, nomC = n => n.t === 'b' ? n.f === camp.h ? 'La hemeroteca' : 'Primarias' : HERO[n.f].ca;
+/* lo que se guarda con la partida para su ficha y el «VS» */
+const rivalDe = n => ({ n: nomC(n), d: n.t === 'b' ? 'Jefe final' : n.t === 'e' ? 'Combate difícil' : 'Combate', hp: vidaDe(n), perks: n.perks });
+const DIBC = { p: 'M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4', f: 'M9 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8M2 21c0-5 3-7 7-7s7 2 7 7M19 7v6M16 10h6', d: 'M3 8h18v12H3zM9 8V4h6v4M3 13h18', s: 'M8 8a4 4 0 1 1 6 3.5c-1.5 1-2 1.700-2 3.500M12 20v.1' };
 function campMap() {
-  leave(); music('menu'); if (!camp) return heroSel('Elige candidato', async (h, b) => { const V = await alFrente(h, b); if (!V) return; newCamp(h); app.append(V); V.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'both' }).finished.then(() => V.remove()); }, null, 2);
+  if (!rec.ini) return eligeDos(); leave(); music('menu'); const lado = set.lado === 'D' ? 'D' : 'I'; camp = CAMPS[lado]; const ot = s => { set.lado = s; save('set', set); campMap(); };
+  const pes = `<div class="chips pes lad" role="tablist">${['I', 'D'].map(s => { const c = CAMPS[s], h = c?.h || deBando(s)[0]; return `<button role="tab" data-s="${s}" class="${s}" aria-selected="${s === lado}">${art(h)}<span>${LADO[s]}<small>${c ? HERO[h].n : 'Sin empezar'} · ${deBando(s).length} de 4</small></span></button>`; }).join('')}</div>`, wirePes = () => app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { if (b.dataset.s !== lado) { sfx.card(); ot(b.dataset.s); } });
+  /* sin campaña en este bando: se empieza otra con cualquiera de los que ya tiene */
+  if (!camp) {
+    app.innerHTML = `<div class="page">${CRUZ}<header><h2>Camino a la Moncloa</h2></header>${pes}<p>Elige con quién empiezas la campaña de ${lado === 'I' ? 'izquierdas' : 'derechas'}.</p><div class="heroes">${Object.values(HERO).filter(h => h.s === lado).map(h => tarjeta(h, !abierto(h.id))).join('')}</div></div>`;
+    $('#bk').onclick = menu; wirePes(); app.querySelectorAll('[data-k]').forEach(b => b.onclick = async () => { const h = b.dataset.k; if (!abierto(h)) return cerrado(h); sfx.talk(HERO[h].n); const V = await alFrente(h, b); if (!V) return; creaCamp(h); campMap(); app.append(V); V.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'both' }).finished.then(() => V.remove()); }); return;
+  }
   if (camp.rw.length) return reward();
-  app.innerHTML = `<div class="page">${CRUZ}<header><h2>Camino a la Moncloa</h2></header><p>${HERO[camp.h].n}. ${camp.lives === 1 ? 'Te queda la última vida política' : `Te quedan ${camp.lives} vidas políticas`}. Mazo de ${camp.deck.length} cartas.</p>${camp.perks.length ? `<div class="chips">${camp.perks.map(p => `<span title="${PERK[p][1]}">${PERK[p][0]}: ${PERK[p][1]}</span>`).join('')}</div>` : ''}<div class="cmp"><ol class="map">${STG.map((s, i) => `<li class="${i < camp.st ? 'past' : i === camp.st ? 'now' : 'fut'}">${art(camp.foes[i])}<div><h3>${s.n}</h3><p>${s.d}. ${i < camp.st ? 'Ganada.' : s.x}</p>${i === camp.st ? `<p class="av">${[`${s.hp + (s.perks?.includes('donante') ? 6 : 0)} de Vida`, ...foeAdv(s).map(([n, x]) => `<b>${n}</b>: ${x}`)].join('<br>')}</p>` : ''}</div>${i === camp.st ? `<button class="btn" id="go">Presentarse</button>` : ''}</li>`).join('')}</ol>${deckList(camp.deck, camp.deck.slice(18))}</div><p><button class="link" id="ab">Retirarse de la política y empezar otra campaña</button></p></div>`;
-  $('#bk').onclick = menu; $('#ab').onclick = () => { camp = null; save('camp', null); campMap(); };
-  $('#go').onclick = () => { const s = STG[camp.st], f = camp.foes[camp.st]; start({ hero: camp.h, deck: camp.deck, perks: camp.perks }, { hero: f, deck: s.self ? camp.deck : mazoVivo(f), hp: s.hp, perks: s.perks, board: s.board }, { ai: 1, lvl: s.lvl, camp: 1, st: camp.st }); };
-  wireDl(app);
-  $('.now').scrollIntoView({ block: 'center' });
+  const N = camp.map, A = N.length, IR = sigue(N, camp.pos), va = (r, c) => IR.some(p => p[0] === r && p[1] === c), X = (r, c) => r === A - 1 ? 50 : (c + .5 + N[r][c].x) * 100 / COLS, Y = r => (A - 1 - r + .5) * 100 / A, ya = p => camp.hecho?.includes(p.join());
+  const lin = N.flatMap((F, r) => F.flatMap((n, c) => n ? n.to.map(d => { const de = camp.pos ? camp.pos[0] === r && camp.pos[1] === c : 0; return `<path class="${de ? 'va' : ya([r, c]) && ya([r + 1, d]) ? 'ya' : ''}" d="M${X(r, c)} ${Y(r)}L${X(r + 1, d)} ${Y(r + 1)}"/>`; }) : []));
+  const nod = N.flatMap((F, r) => F.map((n, c) => n ? `<button class="nd ${n.t} ${va(r, c) ? 'va' : ya([r, c]) ? 'ya' : ''}" style="left:${X(r, c)}%;top:${Y(r)}%" data-n="${r},${c}" aria-label="${TIPOC[n.t][0]}${n.f ? ': ' + HERO[n.f].n : ''}${va(r, c) ? '. Puedes ir' : ''}">${n.f ? art(n.f) : ico(0, DIBC[n.t])}${n.t === 'e' ? '<i>!</i>' : ''}</button>` : ''));
+  const jefe = HERO[camp.jefe].n, propio = camp.jefe === camp.h;
+  app.innerHTML = `<div class="page">${CRUZ}<header><h2>Camino a la Moncloa</h2></header>${pes}<p>${HERO[camp.h].n}. ${camp.lives === 1 ? 'Te queda la última vida política' : `Te quedan ${camp.lives} vidas políticas`}. ${propio ? 'Al final te espera tu propia hemeroteca.' : `Al final te espera <b>${jefe}</b>: si ganas, se desbloquea para la campaña y la partida rápida.`}${camp.mod ? ` <b>El próximo rival empieza con ${Math.abs(camp.mod)} de Vida ${camp.mod > 0 ? 'más' : 'menos'}.</b>` : ''}</p>${camp.perks.length ? `<div class="chips">${camp.perks.map(p => `<span>${PERK[p][0]}: ${PERK[p][1]}</span>`).join('')}</div>` : ''}<div class="cmp"><div><div class="sts" style="--f:${A}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lin.join('')}</svg>${nod.join('')}</div><ul class="ley">${['c', 'e', 'p', 'f', 'd', 's'].map(t => `<li><span class="nd ${t}">${t === 'c' || t === 'e' ? '' : ico(0, DIBC[t])}${t === 'e' ? '<i>!</i>' : ''}</span>${TIPOC[t][0]}</li>`).join('')}</ul></div>${deckList(camp.deck, camp.mas)}</div><p><button class="link" id="ab">Retirarse de la política y empezar otra campaña</button></p></div>`;
+  $('#bk').onclick = menu; wirePes(); $('#ab').onclick = () => dialog('¿Te retiras?', '<p>Se pierde esta campaña entera: el mapa, el mazo y los enchufes. Lo que ya has desbloqueado se queda.</p>', [['Retirarme', () => { close(); finCamp(); campMap(); }], ['Seguir', close]]);
+  app.querySelectorAll('[data-n]').forEach(b => b.onclick = () => ficha(b.dataset.n.split(',').map(Number), b.classList.contains('va'))); wireDl(app);
+  const m = app.querySelector('.nd.va'); if (m) { const y = m.getBoundingClientRect(); app.scrollTop += y.top - innerHeight * .62; }
+}
+/* se acaba la campaña, y con ella la partida a medias que hubiera guardada */
+function finCamp() { const m = load('match', null)?.M; if (m?.camp && (!m.cid || m.cid === camp.id)) save('match', null); CAMPS[HERO[camp.h].s] = null; camp = null; save('camps', CAMPS); }
+/* al tocar una casilla: qué hay y, si se puede ir, el botón */
+function ficha(p, va) {
+  sfx.card(); const n = casilla(p), [t, x] = TIPOC[n.t], no = va ? 'Volver' : 'Cerrar';
+  if (!n.f) return dialog(t, `<p>${x}</p>${va ? '' : '<p>Desde donde estás no se llega todavía.</p>'}`, [...(va ? [['Entrar', () => entraEn(p)]] : []), [no, close]]);
+  const h = HERO[n.f], prox = va ? vidaDe(n) : n.hp;
+  dialog(n.t === 'b' ? nomC(n) : h.ca, `<div class="fr ${h.s}">${art(n.f)}<div><h3>${h.n}</h3><p><b>${t}.</b> ${n.t === 'b' && n.f === camp.h ? 'Tú mismo hace cuatro años, con tu mazo exacto y tus propias palabras.' : x}</p></div></div><ul class="frv"><li><b>${prox} de Vida</b></li><li><b>${h.pn}</b>: ${h.px}</li>${foeAdv(n).map(([a, b]) => `<li><b>${a}</b>: ${b}</li>`).join('')}${n.t === 'b' ? `<li><b>Real Decreto</b>: para los dos, solo desde la ronda ${DECJEFE}.</li>` : ''}<li>Nivel: ${['fácil', 'normal', 'difícil'][n.l]}.</li></ul>${va ? '' : '<p>Desde donde estás no se llega todavía.</p>'}`, [...(va ? [['Presentarse', () => entraEn(p)]] : []), [no, close]]);
+}
+/* premios: tres cartas a elegir una (lista) o tres enchufes ({ p }) */
+const tresCartas = () => shuffle(POOL(HERO[camp.h].s).filter(c => C[c].c > 1)), librePerk = () => shuffle(Object.keys(PERK).filter(p => !camp.perks.includes(p)));
+const premia = (cartas, ench) => { const L = tresCartas(), P = librePerk().slice(0, 3); for (let i = 0; i < cartas; i++) camp.rw.push(L.splice(0, 3)); if (ench && P.length) camp.rw.push({ p: P }); camp.tot = cartas; camp.last = null; };
+const pasa = p => { camp.pos = p; (camp.hecho ??= []).push(p.join()); camp.en = null; };
+function entraEn(p) {
+  const n = casilla(p); close();
+  if (n.f) { camp.en = p; guardaC(); return start({ hero: camp.h, deck: camp.deck, perks: camp.perks }, { hero: n.f, deck: n.f === camp.h ? camp.deck : mazoRival(n.f), hp: vidaDe(n), perks: n.perks, dec: n.t === 'b' ? DECJEFE : 0 }, { ai: 1, lvl: n.l, camp: 1, st: p[0], riv: rivalDe(n), cid: camp.id }); }
+  if (n.t === 'p' || n.t === 'f') { pasa(p); premia(n.t === 'f' ? 2 : 0, n.t === 'p'); guardaC(); return campMap(); }
+  if (n.t === 'd') return decide(p, ['Despacho', 'Una mañana sin prensa. Da tiempo a una cosa.', ['Descansar', `Recuperas una vida política. ${camp.lives >= 3 ? 'Ya tienes las tres.' : ''}`, { vida: 1 }], ['Ordenar el mazo', 'Quitas dos cartas de tu mazo.', { quita: 2 }]]);
+  decide(p, SUCESOS[n.s]);
+}
+/* casi todas las opciones se pueden elegir; no, si no sirven de nada o te dejarían sin vidas */
+const MINMAZO = 12, puede = e => !(e.vida === 1 && camp.lives >= 3 && !e.pierde) && !(e.vida === -1 && camp.lives < 2) && !((e.quita || 0) + (e.pierde || 0) > camp.deck.length - MINMAZO) && !(e.enchufe && !librePerk().length);
+function decide(p, [t, x, ...op]) {
+  dialog(t, `<p>${x}</p><div class="pick one suc">${op.map(([n, q, e], i) => `<button class="btn alt" data-o="${i}" ${puede(e) ? '' : 'disabled'}>${n}<span>${q}</span></button>`).join('')}</div>`, [['Volver al mapa', close]]);
+  modal.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { sfx.gavel(); efecto(p, op[+b.dataset.o][2]); });
+}
+/* aplica un suceso. Lo que se elige (quitar o copiar) se guarda al terminar: si se cierra a medias, la casilla sigue sin hacer */
+function efecto(p, e) {
+  const fin = L => { pasa(p); guardaC(); close(); campMap(); if (L.length && !camp.rw.length) dialog('Hecho', `<p>${L.join('<br>')}</p>`, [['Seguir', close]]); }, L = [], quita = c => { camp.deck.splice(camp.deck.indexOf(c), 1); const k = camp.mas.indexOf(c); if (k >= 0) camp.mas.splice(k, 1); };
+  if (e.quita || e.copia) return elige(e.quita ? 'quitar' : 'copiar', e.quita || 1, S0 => { S0.forEach(c => { if (e.quita) quita(c); else { camp.deck.push(c); camp.mas.push(c); } }); fin([e.quita ? `Fuera del mazo: <b>${S0.map(c => C[c].n).join(', ')}</b>.` : `Otra copia de <b>${C[S0[0]].n}</b>.`]); });
+  if (e.pierde) { const f = shuffle(camp.deck.filter(c => !['trum', 'inmaduro'].includes(c))).slice(0, e.pierde); f.forEach(quita); L.push(`Pierdes <b>${f.map(c => C[c].n).join('</b> y <b>')}</b>.`); }
+  if (e.vida) { const v = camp.lives; camp.lives = Math.min(3, v + e.vida); L.push(camp.lives > v ? 'Recuperas una vida política.' : camp.lives < v ? 'Pierdes una vida política.' : 'Ya tenías las tres vidas políticas.'); }
+  if (e.enchufe) for (const k of librePerk().slice(0, e.enchufe)) { camp.perks.push(k); L.push(`Enchufe: <b>${PERK[k][0]}</b>. ${PERK[k][1]}`); }
+  const c = e.carta || e.alazar && pick(POOL(HERO[camp.h].s).filter(i => isT(i, e.alazar))); if (c) { camp.deck.push(c); camp.mas.push(c); L.push(`Nuevo en tu mazo: <b>${C[c].n}</b>.`); }
+  if (e.mod) { camp.mod += e.mod; L.push(`El próximo rival empieza con ${Math.abs(e.mod)} de Vida ${e.mod > 0 ? 'más' : 'menos'}.`); }
+  if (e.ficha) premia(1); fin(L);
+}
+/* elegir n cartas del mazo, tocándolas en la lista */
+function elige(q, n, cb) {
+  const sel = [], pinta = () => { const d = [...camp.deck]; sel.forEach(c => d.splice(d.indexOf(c), 1)); dialog(n > 1 ? `Elige ${n} cartas para ${q}` : `Elige una carta para ${q}`, `<p>Toca una carta del mazo. ${sel.length ? `Elegida${sel.length > 1 ? 's' : ''}: <b>${sel.map(c => C[c].n).join(', ')}</b>.` : ''}</p>${deckList(d, camp.mas)}`, [['Confirmar', () => cb(sel)], ['Volver al mapa', close]]); modal.querySelector('[data-b="0"]').disabled = sel.length < n; wireDl(modal, c => { sfx.card(); if (sel.length >= n) sel.shift(); sel.push(c); pinta(); }); };
+  pinta();
 }
 function campEnd(won) {
-  if (!camp) return menu();
-  if (!won) { camp.lives--; if (camp.lives < 1) { const s = camp.st; camp = null; save('camp', null); leave(); menu(); return dialog('Fin de tu carrera política', `<p>Caíste en ${STG[s].n}. Te esperan un consejo de administración y un libro de memorias.</p>`, [['Volver a intentarlo', () => { close(); campMap(); }], ['Portada', close]]); } save('camp', camp); return campMap(); }
-  camp.st++; if (camp.st >= STG.length) { const h = camp.h; camp = null; save('camp', null); rec.runs++; save('rec', rec); rec.last = h; save('rec', rec); return oath(h); }
-  const pool = shuffle(POOL(HERO[camp.h].s).filter(c => C[c].c > 1)); camp.rw = [pool.splice(0, 3), pool.splice(0, 3)]; if (camp.st % 2 === 0) camp.rw.push({ p: shuffle(Object.keys(PERK).filter(p => !camp.perks.includes(p))).slice(0, 3) }); save('camp', camp); reward();
+  /* la partida puede ser de la campaña del otro bando */
+  camp = CAMPS[HERO[S.p[0].hero].s]; if (!camp || M?.cid && M.cid !== camp.id) return menu(); set.lado = HERO[camp.h].s; save('set', set);
+  /* una partida guardada antes de que hubiera mapa cuenta como la primera casilla de combate que toque */
+  const p = camp.en || sigue(camp.map, camp.pos).find(q => casilla(q).f); if (!p) return campMap(); const n = casilla(p);
+  if (!won) { camp.en = null; camp.lives--; if (camp.lives < 1) { finCamp(); leave(); menu(); return dialog('Fin de tu carrera política', `<p>Caíste en ${n.t === 'b' ? 'el último combate' : HERO[n.f].ca}. Te esperan un consejo de administración y un libro de memorias.</p>`, [['Volver a intentarlo', () => { close(); campMap(); }], ['Portada', close]]); } guardaC(); return campMap(); }
+  if (n.t === 'b') { const h = camp.h, j = camp.jefe; finCamp(); rec.runs++; rec.last = h; rec.jefe = j; const nuevo = !abierto(j); if (nuevo) rec.des.push(j); save('rec', rec); return nuevo ? desbloquea(j, () => oath(h, j)) : oath(h, j); }
+  pasa(p); camp.mod = 0; premia(2, n.t === 'e'); guardaC(); campMap();
+}
+/* líder nuevo: sale en gris con el candado, se rompe y aparece en color */
+function desbloquea(h, sig) {
+  leave(); const id = run; app.innerHTML = `<div class="page des ${HERO[h].s}"><h2>¡Líder desbloqueado!</h2><div class="desc"><div class="im">${art(h)}</div>${CANDADO}</div><h3>${HERO[h].n}</h3><p><b>${HERO[h].pn}</b>: ${HERO[h].px}</p><p>Ya se puede elegir en la campaña y en la partida rápida.</p><button class="btn big" id="sg">Tomar posesión</button></div>`;
+  $('#sg').onclick = sig; setTimeout(() => { if (id !== run) return; app.querySelector('.desc')?.classList.add('ya'); sfx.gavel(); setTimeout(() => id === run && sfx.win(), 350); }, calm.matches ? 100 : 900);
 }
 /* toma de posesión: entra, jura o promete, y apretón de manos con un rey de baraja */
-async function oath(h) {
+async function oath(h, rival = h) {
   leave(); music('jura'); const id = run, F = ['yoli', 'ione', 'canas'].includes(h), pr = F ? 'presidenta' : 'presidente', col = { pedro: '#1d2b4f', yoli: '#f3eee4', ione: '#4b2a78', tabernero: '#1f7a3c', mariscal: '#1f3f33', mariano: '#1d2f66', rojas: '#23262d', canas: '#b3141f' }[h];
   const rey = PXON ? `<svg viewBox="0 0 100 100" aria-hidden="true">${pimg(PIX.rey)}</svg>` : REY();
   const hall = `<svg class="hall" viewBox="0 0 400 225" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="#e9d9b6" d="M0 0h400v225H0z"/><path fill="#d9c397" d="M0 150h400v75H0z"/>${[14, 92, 278, 356].map(x => `<path fill="#fff6e3" d="M${x} 12h30v140h-30z"/><path fill="#dcc89f" d="M${x + 20} 12h10v140h-10z"/><path fill="#f6b72e" d="M${x - 4} 6h38v8h-38zM${x - 4} 148h38v7h-38z"/>`).join('')}<path fill="#a5172a" d="M140 18h120v112H140z"/><path fill="none" stroke="#f6b72e" stroke-width="4" d="M145 23h110v102H145z"/><path fill="#f6b72e" d="M176 62l-4-20 12 9 7-14 9 12 9-12 7 14 12-9-4 20zM176 65h48v6h-48z"/><path fill="#7c1020" d="M150 78h100v2H150z"/>${[[60, 40], [340, 40]].map(([x, y]) => `<path stroke="#8a6a3c" stroke-width="3" d="M${x} ${y}v112"/><path fill="#d62f3e" d="M${x} ${y}q18 6 34 0v12q-16 6-34 0z"/><path fill="#f6b72e" d="M${x} ${y + 12}q18 6 34 0v20q-16 6-34 0z"/><path fill="#d62f3e" d="M${x} ${y + 32}q18 6 34 0v12q-16 6-34 0z"/>`).join('')}<path fill="#a5172a" d="M120 225l34-72h92l34 72z"/><path fill="#7c1020" d="M120 225l34-72h6l-30 72zM280 225l-34-72h-6l30 72z"/></svg>`;
@@ -1031,7 +1111,7 @@ async function oath(h) {
   app.innerHTML = `<div class="jura" id="jura">${hall}<div class="jst"><div class="who l">${drawn(h)}</div><div class="who r">${rey}</div><div class="arm l">${arm(col, h === 'yoli' ? '#a5172a' : '#fff')}</div><div class="arm r">${arm('#a3182b', '#fff6e3')}</div><div class="tbl"><svg viewBox="0 0 400 70" preserveAspectRatio="none" aria-hidden="true"><path fill="#6d0c1b" d="M0 8h400v62H0z"/><path fill="#8d1022" d="M0 0h400v12H0z"/><path fill="#f6b72e" d="M0 12h400v4H0z"/></svg><svg class="bk" viewBox="0 0 90 34" aria-hidden="true"><path fill="#4a2c16" d="M4 10h82v22H4z"/><path fill="#fff6e3" d="M8 6q20-5 37 2q17-7 37-2v20q-20-5-37 2q-17-7-37-2z"/><path stroke="#bfa36c" stroke-width="1.5" d="M45 8v20M14 12h24M14 17h24M52 12h24M52 17h24"/></svg></div></div><div class="flash"></div><div class="sub" id="sub" aria-live="polite"></div><button class="link skip" id="skip">Saltar</button></div>`.replace('1.5', '1.5');
   const J = $('#jura'), sub = $('#sub'), ok = () => id === run && $('#jura'), slow = ms => new Promise(r => setTimeout(r, calm.matches ? ms * .6 : ms));
   const line = (who, t, btn = '') => { sub.innerHTML = `<div class="cap"><b>${who}</b><p></p>${btn ? `<div class="row">${btn}</div>` : ''}</div>`; const p = sub.querySelector('p'); if (calm.matches) { p.textContent = t; return slow(400); } return new Promise(async r => { for (let i = 0; i <= t.length; i += 2) { if (!ok()) return; p.textContent = t.slice(0, i + 1); await slow(26); } p.textContent = t; r(); }); };
-  const end = () => { if (id !== run) return; J.classList.add('fin', 'join'); sub.innerHTML = `<div class="cap big"><h2>¡${F ? 'Presidenta' : 'Presidente'} del Gobierno!</h2><p>${HERO[h].n} derrota a su propia hemeroteca y entra en la Moncloa. Lo primero, cambiar el colchón.</p><div class="row"><button class="btn" id="jo">A gobernar</button></div></div>`; $('#skip')?.remove(); for (let i = 0; i < 46; i++) { const c = document.createElement('i'); c.className = 'cf'; c.style.cssText = `left:${Math.random() * 100}%;background:${['#f6b72e', '#d62f3e', '#fff6e3', PARTY[h]][i % 4]};animation-delay:${(Math.random() * 2.5).toFixed(2)}s;animation-duration:${(2.6 + Math.random() * 2).toFixed(2)}s`; J.append(c); } sfx.win(); $('#jo').onclick = menu; $('#jo').focus({ preventScroll: true }); };
+  const end = () => { if (id !== run) return; J.classList.add('fin', 'join'); sub.innerHTML = `<div class="cap big"><h2>¡${F ? 'Presidenta' : 'Presidente'} del Gobierno!</h2><p>${HERO[h].n} derrota a ${HERO[rival] && rival !== h ? HERO[rival].n : 'su propia hemeroteca'} y entra en la Moncloa. Lo primero, cambiar el colchón.</p><div class="row"><button class="btn" id="jo">A gobernar</button></div></div>`; $('#skip')?.remove(); for (let i = 0; i < 46; i++) { const c = document.createElement('i'); c.className = 'cf'; c.style.cssText = `left:${Math.random() * 100}%;background:${['#f6b72e', '#d62f3e', '#fff6e3', PARTY[h]][i % 4]};animation-delay:${(Math.random() * 2.5).toFixed(2)}s;animation-duration:${(2.6 + Math.random() * 2).toFixed(2)}s`; J.append(c); } sfx.win(); $('#jo').onclick = menu; $('#jo').focus({ preventScroll: true }); };
   $('#skip').onclick = () => { const s = run; end(); J.dataset.done = s; };
   const alive = () => ok() && !J.dataset.done;
   await slow(60); if (!alive()) return; J.classList.add('go'); await slow(2300); if (!alive()) return;
@@ -1043,11 +1123,11 @@ async function oath(h) {
 }
 function reward() {
   leave(); app.innerHTML = '<div class="page"></div>'; const r = camp.rw[0], left = camp.rw.filter(Array.isArray).length; let sl = null;
-  const nx = last => { camp.rw.shift(); camp.last = last; save('camp', camp); close(); sfx.coin(); campMap(); };
-  const ok = () => { if (!sl) return; if (r.p) camp.perks.push(sl); else camp.deck.push(sl); nx(r.p ? null : sl); };
+  const nx = last => { camp.rw.shift(); camp.last = last; guardaC(); close(); sfx.coin(); campMap(); };
+  const ok = () => { if (!sl) return; if (r.p) camp.perks.push(sl); else { camp.deck.push(sl); camp.mas.push(sl); } nx(r.p ? null : sl); };
   const no = () => nx(null), nmOf = k => r.p ? PERK[k][0] : C[k].n;
   if (r.p) dialog('Elige un enchufe', `<p>Dura toda la campaña. Solo puedes quedarte uno.</p><div class="pick one" style="flex-direction:column">${r.p.map(p => `<button class="btn alt" data-k="${p}" aria-pressed="false">${PERK[p][0]}<br><span style="font:500 16px 'Barlow Semi Condensed',sans-serif">${PERK[p][1]}</span></button>`).join('')}</div>`, [['Elige uno', ok], ['Soy incorruptible', no]]);
-  else { dialog(`Fichaje ${left > 1 ? 1 : 2} de 2`, `<p>${left > 1 ? 'Elige una carta para tu mazo, solo una de estas tres. Luego tendrás otro fichaje.' : (camp.last && C[camp.last] ? `<b>${C[camp.last].n}</b> ya está en tu mazo. ` : '') + 'Segundo y último fichaje: elige solo una de estas tres.'}</p><div class="rwd"><div class="pick one">${r.map(c => `<button data-k="${c}" aria-pressed="false">${cardH(c)}<span class="tx">${bold(C[c].x)}</span></button>`).join('')}</div>${deckList(camp.deck, camp.deck.slice(18))}</div>`, [['Elige una carta', ok], ['Ninguna, gracias', no]]); wireDl(modal); }
+  else { dialog(camp.tot === 1 ? 'Fichaje' : `Fichaje ${left > 1 ? 1 : 2} de 2`, `<p>${camp.tot === 1 ? 'Elige una carta para tu mazo, solo una de estas tres.' : left > 1 ? 'Elige una carta para tu mazo, solo una de estas tres. Luego tendrás otro fichaje.' : (camp.last && C[camp.last] ? `<b>${C[camp.last].n}</b> ya está en tu mazo. ` : '') + 'Segundo y último fichaje: elige solo una de estas tres.'}</p><div class="rwd"><div class="pick one">${r.map(c => `<button data-k="${c}" aria-pressed="false">${cardH(c)}<span class="tx">${bold(C[c].x)}</span></button>`).join('')}</div>${deckList(camp.deck, camp.mas)}</div>`, [['Elige una carta', ok], ['Ninguna, gracias', no]]); wireDl(modal); }
   modal.querySelector('.box').classList.add('fich'); const go = modal.querySelector('[data-b="0"]'), ask = document.createElement('p'); ask.className = 'ask'; ask.setAttribute('aria-live', 'polite'); go.parentNode.prepend(ask); go.disabled = true;
   modal.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { sl = sl === b.dataset.k ? null : b.dataset.k; modal.querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-pressed', x.dataset.k === sl)); go.disabled = !sl; go.textContent = sl ? (r.p ? 'Sí, me lo quedo' : 'Sí, fichar') : (r.p ? 'Elige uno' : 'Elige una carta'); ask.innerHTML = sl ? `¿Te quedas con <b>${nmOf(sl)}</b>?` : ''; (sfx.card || sfx.coin)(); });
 }
@@ -1220,11 +1300,11 @@ function leave(red) { $('#flecha')?.remove(); if (M?.pid && S && !S.over) inform
 const CONGRESO = `<svg viewBox="0 0 400 200" aria-hidden="true"><path d="M20 200V86h360v114z" fill="#ead9b8"/><path d="M290 86h90v114h-90z" fill="#d6c094"/><path d="M12 78h376v10H12z" fill="#f6ead0"/><path d="M96 78L200 26l104 52z" fill="#f6ead0"/><path d="M118 74l82-41 82 41z" fill="#d6c094"/>${[106, 140, 174, 208, 242, 276].map(x => `<path d="M${x} 90h18v96h-18z" fill="#fff8e6"/><path d="M${x + 11} 90h7v96h-7z" fill="#dcc89f"/><path d="M${x - 3} 88h24v7h-24zM${x - 3} 184h24v6h-24z" fill="#f6ead0"/>`).join('')}${[34, 66, 322, 354].map(x => `<path d="M${x} 104h18v30h-18zM${x} 148h18v32h-18z" fill="#7d9bb0"/>`).join('')}<path d="M200 26V2" stroke="#8a6a3c" stroke-width="3"/><path d="M201 3h30v18h-30z" fill="#d62f3e"/><path d="M201 8h30v8h-30z" fill="#f6b72e"/><path d="M80 200l12-10h216l12 10z" fill="#c9b588"/></svg>`;
 function menu() {
   leave(); music('menu'); const m = load('match', null), ok = m && m.S && m.S.p && !m.M?.hot && HERO[m.S.p[0].hero];
-  app.innerHTML = `<div class="menu"><button class="mut" id="n11"></button><div class="top"><h1>PolitiCards</h1><p>El guiñol de la política española, temporada 2026</p></div><div class="stage">${CONGRESO}<div class="boards"></div><div class="cast" style="z-index:1">${shuffle(Object.keys(HERO)).map(h => `<div>${drawn(h)}</div>`).join('')}</div></div><nav>${ok ? '<button class="btn big" id="n0">Continuar la partida</button>' : ''}<div class="row"><button class="btn ${ok ? '' : 'big'}" id="n1">${camp ? 'Seguir la campaña' : 'Campaña a la Moncloa'}</button><button class="btn alt" id="n2">Partida rápida</button>${HAYPRUEBAS ? '<button class="btn alt" id="n13">Pruebas</button>' : ''}${RED.hay ? '<button class="btn alt" id="n12">Multijugador</button>' : ''}</div><div class="row" style="gap:4px"><button class="link" id="n4">Mis mazos</button><button class="link" id="n9">Música</button><button class="link" id="n8">Estilo de dibujo</button><button class="link" id="n7">Fotos y nombres</button><button class="link" id="n5">Hemeroteca 2026</button><button class="link" id="n6">Cómo se juega</button></div><small>${rec.w + rec.l ? `Llevas ${rec.w} victorias, ${rec.l} derrotas y ${rec.runs} investidura${rec.runs === 1 ? '' : 's'}. ${rec.runs ? '<button class="link" id="n10" style="min-height:0;padding:0 4px;color:inherit;font-size:inherit">Volver a ver la jura</button> ' : ''}` : ''}Parodia. Los personajes son marionetas de ficción, dibujadas con IA. Las frases con fecha son reales; las de personajes inventados, no.</small></nav></div>`;
+  app.innerHTML = `<div class="menu"><button class="mut" id="n11"></button><div class="top"><h1>PolitiCards</h1><p>El guiñol de la política española, temporada 2026</p></div><div class="stage">${CONGRESO}<div class="boards"></div><div class="cast" style="z-index:1">${shuffle(Object.keys(HERO)).map(h => `<div>${drawn(h)}</div>`).join('')}</div></div><nav>${ok ? '<button class="btn big" id="n0">Continuar la partida</button>' : ''}<div class="row"><button class="btn ${ok ? '' : 'big'}" id="n1">${CAMPS.I || CAMPS.D ? 'Seguir la campaña' : 'Campaña a la Moncloa'}</button><button class="btn alt" id="n2">Partida rápida</button>${HAYPRUEBAS ? '<button class="btn alt" id="n13">Pruebas</button>' : ''}${RED.hay ? '<button class="btn alt" id="n12">Multijugador</button>' : ''}</div><div class="row" style="gap:4px"><button class="link" id="n4">Mis mazos</button><button class="link" id="n9">Música</button><button class="link" id="n8">Estilo de dibujo</button><button class="link" id="n7">Fotos y nombres</button><button class="link" id="n5">Hemeroteca 2026</button><button class="link" id="n6">Cómo se juega</button></div><small>${rec.w + rec.l ? `Llevas ${rec.w} victorias, ${rec.l} derrotas y ${rec.runs} investidura${rec.runs === 1 ? '' : 's'}. ${rec.runs ? '<button class="link" id="n10" style="min-height:0;padding:0 4px;color:inherit;font-size:inherit">Volver a ver la jura</button> ' : ''}` : ''}Parodia. Los personajes son marionetas de ficción, dibujadas con IA. Las frases con fecha son reales; las de personajes inventados, no.</small></nav></div>`;
   const mu = () => { $('#n11').innerHTML = ico(set.mute ? 'mute' : 'snd') + `<span>${set.mute ? 'Sonido: no' : 'Sonido: sí'}</span>`; $('#n11').setAttribute('aria-pressed', !!set.mute); }; mu();
   $('#n11').onclick = () => { set.mute = !set.mute; save('set', set); mu(); set.mute ? MUS.stop() : wake(); };
   if (ok) $('#n0').onclick = () => resume(m); if (RED.hay) $('#n12').onclick = () => multi();
-  $('#n1').onclick = conMote(campMap); $('#n9').onclick = musicDlg; if ($('#n10')) $('#n10').onclick = () => rec.last ? oath(rec.last) : heroSel('¿Quién toma posesión?', oath, null, 2); $('#n4').onclick = misMazos; $('#n5').onclick = hemer; $('#n7').onclick = () => custom(); $('#n8').onclick = styles; $('#n6').onclick = help;
+  $('#n1').onclick = conMote(campMap); $('#n9').onclick = musicDlg; if ($('#n10')) $('#n10').onclick = () => rec.last ? oath(rec.last, rec.jefe) : heroSel('¿Quién toma posesión?', oath, null, 2); $('#n4').onclick = misMazos; $('#n5').onclick = hemer; $('#n7').onclick = () => custom(); $('#n8').onclick = styles; $('#n6').onclick = help;
   $('#n2').onclick = conMote(rapida); if (HAYPRUEBAS) $('#n13').onclick = pruebas;
 }
 /* ---------- partida rápida: tu líder sale al centro y, en la otra mitad, eliges rival ---------- */
@@ -1239,7 +1319,7 @@ async function alFrente(h, b) {
   noise(.35, .22, 520); saleDe(V.querySelector('.pt'), r, 480); setTimeout(() => { if (id === run && V.isConnected) { V.classList.add('sello'); sfx.gavel(); } }, 330 * k);
   await new Promise(ok => { const z = setTimeout(ok, 1250 * k); V.onclick = () => { clearTimeout(z); ok(); }; }); V.onclick = null; return id === run && V.isConnected ? V : null;
 }
-const rapida = () => heroSel('Elige líder', async (h, b, mz) => { const V = await alFrente(h, b); if (V) eligeRival(h, V, 0, mz); });
+const rapida = () => !rec.ini ? eligeDos(rapida) : heroSel('Elige líder', async (h, b, mz) => { const V = await alFrente(h, b); if (V) eligeRival(h, V, 0, mz); }, null, 0, 1);
 function eligeRival(h, V, pr, mz) {
   const B = document.createElement('div'), id = run, k = set.fast ? .6 : 1; let ya = false; B.className = 'hf b N';
   B.innerHTML = `<div class="ray"></div><div class="els" tabindex="-1">${CRUZ}<h2>Elige rival</h2>${pr ? '<p>Juega cartas, pero no ataca. Tú empiezas con 10 de Oro y las cartas nuevas.</p>' : ''}${niveles()}<div class="riv">${Object.values(HERO).map(x => `<button class="${x.s}" data-k="${x.id}">${art(x.id)}<span><b>${x.n}</b><small>${x.pn}</small></span></button>`).join('')}</div></div>`;
@@ -1255,10 +1335,15 @@ function eligeRival(h, V, pr, mz) {
   });
 }
 /* dos pestañas: predeterminados y mis mazos. solo: 1 al crear un mazo y 2 en campaña, pruebas y la jura, sin pestañas; 3 con una invitación, sin el botón que saca de aquí; 4 al cambiar de mazo mientras se espera al rival */
-function heroSel(t, cb, sal, solo) {
-  const dos = !solo || solo > 2, mz = dos ? MZ : [], mios = dos && set.mios && mz.some(completo); leave(!!sal); app.innerHTML = `<div class="page">${sal ? '' : CRUZ}<header><h2>${t}</h2>${sal ? '<button class="btn alt" id="bk">' + (solo === 4 ? 'Volver' : 'Salir') + '</button>' : ''}</header>${dos ? `<div class="chips pes" role="tablist"><button role="tab" data-p="0">Predeterminados</button><button role="tab" data-p="1">Mis mazos (${mz.length})</button></div><div id="pmz">${mz.length ? `<div class="mzs el">${mz.map(m => `<article class="${HERO[m.h].s}"><button class="ver" data-mz="${m.id}" ${completo(m) ? '' : 'disabled'}>${art(m.h)}<span><b></b><small>${HERO[m.h].n}</small>${completo(m) ? '' : `<i class="mal">${estadoMz(m)}</i>`}</span></button></article>`).join('')}</div>` : '<p>Aún no tienes ningún mazo propio. Se hacen en «Mis mazos», en el menú.</p>'}${sal || solo ? '' : `<button class="btn" id="irmz">${mz.length ? 'Editar mis mazos' : 'Hacer un mazo'}</button>`}</div>` : ''}<div class="heroes">${Object.values(HERO).map(h => `<button class="hero ${h.s}" data-k="${h.id}">${art(h.id)}<div><h3>${h.n}</h3><small>${HINT[h.id]}</small><b>${h.pn}</b>${h.px}<b>Mazo de ${h.th === 'Medio' ? 'Medios' : h.th === 'Influencer' ? 'Influencers' : h.th + 's'}</b></div></button>`).join('')}</div></div>`;
+/* cerr: los líderes sin desbloquear salen con candado (campaña y partida rápida) */
+const CANDADO = '<svg class="cdo" viewBox="0 0 60 60" aria-hidden="true"><path d="M18 28V19a12 12 0 0 1 24 0v9" fill="none" stroke="#fff6e3" stroke-width="6"/><rect x="11" y="27" width="38" height="28" rx="5" fill="#f6b72e" stroke="#2a1512" stroke-width="3"/><path d="M30 37v9" stroke="#2a1512" stroke-width="5" stroke-linecap="round"/></svg>';
+const tarjeta = (h, no) => `<button class="hero ${h.s} ${no ? 'cerr' : ''}" data-k="${h.id}">${art(h.id)}${no ? CANDADO : ''}<div><h3>${h.n}</h3><small>${HINT[h.id]}</small><b>${h.pn}</b>${h.px}<b>Mazo de ${h.th === 'Medio' ? 'Medios' : h.th === 'Influencer' ? 'Influencers' : h.th + 's'}</b></div></button>`;
+const cerrado = h => { const L = deBando(HERO[h].s), toca = jefeDe(L[0], rec.des) === h; sfx.gavel(); dialog(`${HERO[h].n}: sin desbloquear`, `<p>Gana la campaña de ${HERO[h].s === 'I' ? 'izquierdas' : 'derechas'} con ${L.map(k => HERO[k].n).join(' o ')}. Cada vez que la ganas se abre uno${toca ? ', y ahora toca este' : ''}.</p><p>En multijugador están todos abiertos.</p>`, [['Vale', close]]); };
+function heroSel(t, cb, sal, solo, cerr) {
+  const no = h => cerr && !abierto(h);
+  const dos = !solo || solo > 2, mz = dos ? MZ : [], mios = dos && set.mios && mz.some(completo); leave(!!sal); app.innerHTML = `<div class="page">${sal ? '' : CRUZ}<header><h2>${t}</h2>${sal ? '<button class="btn alt" id="bk">' + (solo === 4 ? 'Volver' : 'Salir') + '</button>' : ''}</header>${dos ? `<div class="chips pes" role="tablist"><button role="tab" data-p="0">Predeterminados</button><button role="tab" data-p="1">Mis mazos (${mz.length})</button></div><div id="pmz">${mz.length ? `<div class="mzs el">${mz.map(m => `<article class="${HERO[m.h].s}"><button class="ver" data-mz="${m.id}" ${completo(m) && !no(m.h) ? '' : 'disabled'}>${art(m.h)}<span><b></b><small>${HERO[m.h].n}</small>${completo(m) ? '' : `<i class="mal">${estadoMz(m)}</i>`}${no(m.h) ? '<i class="mal">Líder sin desbloquear</i>' : ''}</span></button></article>`).join('')}</div>` : '<p>Aún no tienes ningún mazo propio. Se hacen en «Mis mazos», en el menú.</p>'}${sal || solo ? '' : `<button class="btn" id="irmz">${mz.length ? 'Editar mis mazos' : 'Hacer un mazo'}</button>`}</div>` : ''}<div class="heroes">${Object.values(HERO).map(h => tarjeta(h, no(h.id))).join('')}</div></div>`;
   if (dos) { const ve = p => { $('#pmz').hidden = !p; app.querySelector('.heroes').hidden = !!p; app.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-selected', +b.dataset.p === p)); }; ve(mios ? 1 : 0); app.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const p = +b.dataset.p; sfx.card(); set.mios = !!p; save('set', set); ve(p); }); if ($('#irmz')) $('#irmz').onclick = misMazos; }
-  $('#bk').onclick = sal || (solo === 1 ? misMazos : menu); app.querySelectorAll('[data-mz]').forEach(b => { const m = MZ.find(x => x.id === b.dataset.mz); b.querySelector('b').textContent = m.n; b.onclick = () => { sfx.talk(HERO[m.h].n); cb(m.h, b, m.id); }; }); app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { sfx.talk(HERO[b.dataset.k].n); cb(b.dataset.k, b); });
+  $('#bk').onclick = sal || (solo === 1 ? misMazos : menu); app.querySelectorAll('[data-mz]').forEach(b => { const m = MZ.find(x => x.id === b.dataset.mz); b.querySelector('b').textContent = m.n; b.onclick = () => { sfx.talk(HERO[m.h].n); cb(m.h, b, m.id); }; }); app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const h = b.dataset.k; if (no(h)) return cerrado(h); sfx.talk(HERO[h].n); cb(b.dataset.k, b); });
 }
 /* ---------- mis mazos: hasta 10, cada uno con su nombre, su líder y sus cartas. MZ = [{ id, n, h, d }] ---------- */
 const guardaMz = () => save('mazos', MZ), completo = m => m.d.length === DECK, estadoMz = m => completo(m) ? `${DECK} cartas` : `Incompleto: ${m.d.length} de ${DECK}`;

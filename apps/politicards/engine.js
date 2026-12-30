@@ -209,7 +209,8 @@ function turnGo(S) {
   const libres = []; for (const m of P.board) { m.zz = 0; m.at = 0; if (m.jail && !--m.jail) { delete m.jail; libres.push(m); } }
   for (const m of all(S)) if (m.ocd) m.ocd = 0;
   ev(S, { t: 'turn', p }); sync(S); for (const m of libres) ev(S, { t: 'fx', r: ref(m), x: '¡En libertad!' });
-  if (seats(S, p) >= MAJ && !P.pres) { P.pres = 1; ev(S, { t: 'maj', p }); give(S, p, 'decreto'); }
+  /* S.dec: ronda desde la que hay Real Decreto (jefe final de la campaña) */
+  if (seats(S, p) >= MAJ && !P.pres && S.round >= (S.dec || 0)) { P.pres = 1; ev(S, { t: 'maj', p }); give(S, p, 'decreto'); }
   if (P.mudo) ev(S, { t: 'fx', r: 'h' + p, x: 'Turno sin maniobras' });
   if (P.due) { hit(S, 'h' + p, P.due); P.due = 0; }
   /* Tezanillos: la encuesta solo se paga si él sigue en la mesa y sin censurar */
@@ -222,7 +223,7 @@ function turnGo(S) {
 }
 const mkP = o => ({ hero: o.hero, hp: o.hp || HP, max: o.hp || HP, arm: o.arm || 0, gold: 0, maxg: o.maxg || 0, deck: shuffle([...o.deck]), hand: [], board: [], grave: [], pu: 0, fat: 0, disc: 0, due: 0, imm: 0, first: 0, spells: 0, played: 0, lost: 0, pows: 0, last: null, perks: o.perks || [] });
 function newGame(a, b, start = rnd(2)) {
-  const S = { p: [mkP(a), mkP(b)], act: start, start, round: 1, news: null, x2: 0, nq: shuffle(Object.keys(NEWS)), uid: 1, over: 0, st: { big: 0 }, live: 0, ev: [] };
+  const S = { p: [mkP(a), mkP(b)], act: start, start, round: 1, news: null, x2: 0, nq: shuffle(Object.keys(NEWS)), uid: 1, dec: b.dec || 0, over: 0, st: { big: 0 }, live: 0, ev: [] };
   S.p.forEach((P, i) => {
     if (P.perks.includes('donante')) { P.max += 6; P.hp += 6; }
     if (P.perks.includes('plató')) P.maxg++;
