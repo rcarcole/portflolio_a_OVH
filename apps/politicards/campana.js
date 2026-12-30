@@ -3,7 +3,7 @@
    Tipos: c combate, e combate difícil, p enchufe, f fichajes, d despacho, s suceso, b jefe final */
 const TIPOC = {
   c: ['Combate', 'Si ganas, fichas cartas para tu mazo.'], e: ['Combate difícil', 'Rival más fuerte. Si ganas, fichas cartas y además un enchufe.'], p: ['Enchufe', 'Eliges un enchufe para toda la campaña.'],
-  f: ['Fichajes', 'Eliges dos cartas nuevas sin combatir.'], d: ['Despacho', 'Recuperas una vida política o quitas dos cartas de tu mazo.'], s: ['Suceso', 'Algo pasa, y tú decides.'], b: ['Jefe final', 'Lo último que hay entre tú y la Moncloa. Si ganas, se desbloquea.']
+  f: ['Fichajes', 'Eliges dos cartas nuevas sin combatir.'], d: ['Despacho', 'El próximo rival empieza con menos Vida, o quitas dos cartas de tu mazo.'], s: ['Suceso', 'Algo pasa, y tú decides.'], b: ['Jefe final', 'Lo último que hay entre tú y la Moncloa. Si ganas, se desbloquea.']
 };
 /* por filas: con quién se empieza y cómo se va endureciendo. hp: Vida, l: nivel de la máquina, v: si usa su ventaja, k: lo complicadas que son sus cartas (`nivel`) */
 const FILAS = [{ hp: 16, l: 0, k: 1 }, 0, { hp: 20, l: 1, k: 1 }, { hp: 25, l: 1, k: 2 }, 0, { hp: 30, l: 1, v: 1, k: 2 }, 0, { hp: 35, l: 1, v: 1 }], COLS = 4, DIFICIL = 4;
@@ -69,13 +69,13 @@ const fichables = (h, r) => POOL(HERO[h].s).filter(c => C[c].c > 1 && (r > 3 || 
 /* a qué casillas se puede ir. pos: última superada, [fila, columna], o null al empezar */
 const sigue = (N, pos) => pos ? N[pos[0]][pos[1]].to.map(c => [pos[0] + 1, c]) : N[0].flatMap((n, c) => n ? [[0, c]] : []);
 /* Sucesos: título, texto y dos opciones, [botón, lo que pasa, efectos]. Efectos: enchufe (n al azar), carta (id), alazar (tipo), ficha (elegir entre tres),
-   quita (n, a elegir), copia (n, a elegir), pierde (n al azar), vida (±1), mod (Vida del próximo rival) */
+   quita (n, a elegir), copia (n, a elegir), pierde (n al azar), mod (Vida del próximo rival) */
 const SUCESOS = {
   maletin: ['Un maletín en el despacho', 'Nadie sabe de quién es. Pesa bastante.', ['Quedártelo', 'Un enchufe al azar, pero el próximo rival empieza con 5 de Vida más.', { enchufe: 1, mod: 5 }], ['Llevarlo a objetos perdidos', 'El próximo rival empieza con 4 de Vida menos.', { mod: -4 }]],
   tertulia: ['Te llaman de una tertulia', 'Hoy se habla de ti. Ayer también, pero no estabas.', ['Ir al plató', 'Fichas un Tertuliano al azar.', { alazar: 'Tertuliano' }], ['Quedarte a preparar el debate', 'El próximo rival empieza con 4 de Vida menos.', { mod: -4 }]],
   puerta: ['Llaman a la puerta de atrás', 'Es de otro partido. O lo era hasta hace cinco minutos.', ['Abrirle', 'Fichas a Chaquetero.', { carta: 'transfuga' }], ['Hacer limpieza en casa', 'Quitas una carta de tu mazo.', { quita: 1 }]],
   crisis: ['Crisis en el partido', 'Tres corrientes, dos chats y una filtración.', ['Cerrar filas', 'Eliges una carta de tu mazo y consigues otra copia.', { copia: 1 }], ['Cortar cabezas', 'Quitas dos cartas de tu mazo.', { quita: 2 }]],
-  auditoria: ['Llega una auditoría', 'Quieren ver las facturas. Todas.', ['Colaborar', 'Recuperas una vida política, pero pierdes dos cartas al azar.', { vida: 1, pierde: 2 }], ['Encender la trituradora', 'Dos enchufes al azar, pero pierdes una vida política.', { enchufe: 2, vida: -1 }]],
+  auditoria: ['Llega una auditoría', 'Quieren ver las facturas. Todas.', ['Colaborar', 'El próximo rival empieza con 6 de Vida menos, pero pierdes una carta al azar.', { mod: -6, pierde: 1 }], ['Encender la trituradora', 'Dos enchufes al azar, pero pierdes dos cartas al azar.', { enchufe: 2, pierde: 2 }]],
   mitin: ['Mitin en la plaza de toros', 'Hay presupuesto para una cosa: autobuses o bocadillos.', ['Autobuses', 'Eliges una carta entre tres.', { ficha: 1 }], ['Bocadillos', 'El próximo rival empieza con 4 de Vida menos.', { mod: -4 }]],
   encuesta: ['Una encuesta a tu medida', 'Sales primero. La has pagado tú.', ['Publicarla', 'Un enchufe al azar, pero pierdes una carta al azar.', { enchufe: 1, pierde: 1 }], ['Guardarla en un cajón', 'Eliges una carta entre tres.', { ficha: 1 }]]
 };
