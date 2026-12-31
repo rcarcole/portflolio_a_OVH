@@ -138,7 +138,7 @@ function linkFor(id, el) { const c = C[id]; if (S && $('#game') && c && el.datas
 const sg_ = n => (n < 0 ? '−' : '+') + Math.abs(n), dlt = (a, h) => a && h ? `${sg_(a)}/${sg_(h)}` : a ? `${sg_(a)} de Ataque` : `${sg_(h)} de Apoyo`;
 const srcN = e => e.k === 'hero' ? `«${HERO[e.id].pn}», el poder de ${HERO[e.id].n}` : e.k === 'law' ? NEWS[e.id].n : e.k === 'syn' ? `Sinergia «${SYN[e.id][0]}»` : e.k === 'perk' ? PERK[e.id][0] : nm(e.id);
 function whyBox(m) {
-  const c = C[m.id], L = (m.log || []).map(e => `<li><b>${e.f ? `${e.f} → ${e.t}` : dlt(e.a, e.h)}</b> ${srcN(e)}</li>`);
+  const c = C[m.id], L = (m.log || []).map(e => `<li><b${!e.f && ((e.a || 0) < 0 || (e.h || 0) < 0) ? ' class="ma"' : ''}>${e.f ? `${e.f} → ${e.t}` : dlt(e.a, e.h)}</b> ${srcN(e)}</li>`);
   if (m.tmp) L.push(`<li><b>+${-m.tmp} de Ataque</b> Solo este turno</li>`); if (m.au) L.push(`<li><b>+1 de Ataque</b> Sinergia «${SYN.Influencer[0]}»</li>`); if (m.h < m.mh) L.push(`<li><b class="ma">−${m.mh - m.h} de Apoyo</b> Daño recibido</li>`);
   return L.length ? `<div class="gl why">Ahora <b>${m.a}/${m.h}</b>, su carta es ${c.a}/${c.h}:<ul>${L.join('')}</ul></div>` : '';
 }
