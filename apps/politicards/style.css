@@ -454,3 +454,6 @@ b.mas{display:inline-block;padding:0 .32em;border-radius:.3em;background:#ffd23f
 /* primera elección de líderes: qué cambia y cómo va */
 .cambio{max-width:62ch;margin:0 0 .8rem;padding:.7rem 1rem;border-radius:12px;background:#fff6e2;color:#2a0b12;border:3px solid #f7b52c;line-height:1.4}
 .regl{max-width:62ch;margin:0 0 .8rem;padding-left:1.2rem;line-height:1.45}.regl li{margin:.25rem 0}
+/* «Fin de turno»: el borde, el brillo y la base se pintan por fuera del botón, así que la zona que se pulsa se agranda para que valga todo lo que se ve.
+   Al pulsar, el botón baja 4 px: por arriba hay algo más de margen para que el clic no se escape */
+#end{position:relative;z-index:1}#end::before{content:"";position:absolute;inset:-16px -10px -12px}

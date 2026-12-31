@@ -110,10 +110,10 @@ const sinObj = (S, p, c) => { const t = targets(S, p, c); return !t.length || !!
 const cost = (S, p, h) => {
   const c = C[h.id], P = S.p[p]; let v = c.c + (h.mod || 0) - (h.id === 'sobre' ? 0 : P.disc);
   if (isT(h.id, 'Político') && !P.f1 && cnt(S, p, 'Político') > 1) v--;
-  if (c.sp && h.id !== 'sobre' && !P.f2 && cnt(S, p, 'Medio') > 1) v -= 2;
-  if (c.sp && h.id !== 'sobre' && P.dsp) v -= P.dsp; /* Lo País */
+  if (c.sp && !P.f2 && cnt(S, p, 'Medio') > 1) v -= 2;
+  if (c.sp && P.dsp) v -= P.dsp; /* Lo País */
   /* caro: maniobras del rival más caras (Cayetana). bar: tus Internacionales más baratos (Petro) */
-  if (c.sp && h.id !== 'sobre') v += foe(S, p).filter(m => C[m.id].caro && !m.sil).length;
+  if (c.sp) v += foe(S, p).filter(m => C[m.id].caro && !m.sil).length;
   if (isT(h.id, 'Internacional')) v -= 2 * P.board.filter(m => C[m.id].bar && !m.sil).length;
   if (S.news === 'alquiler' && !c.sp) v += dob(S);
   if (S.news === 'anotop' && c.sp) v -= dob(S);
@@ -147,13 +147,13 @@ function act(S, A) {
   if (A.t === 'play') {
     S.src = ['card', P.hand.find(h => h.u === A.u).id];
     const i = P.hand.findIndex(h => h.u === A.u), h = P.hand[i], c = C[h.id];
-    P.gold -= cost(S, p, h); if (h.id !== 'sobre') { P.disc = 0; if (c.sp) P.dsp = 0; } P.hand.splice(i, 1); P.played++;
+    P.gold -= cost(S, p, h); if (h.id !== 'sobre') P.disc = 0; if (c.sp) P.dsp = 0; P.hand.splice(i, 1); P.played++;
     ev(S, { t: 'cast', p, id: h.id, g: A.g, sp: c.sp });
-    if (c.sp) { sync(S); const md = h.id !== 'sobre' && !P.f2 ? cnt(S, p, 'Medio') : 0; if (h.id !== 'sobre') P.f2 = 1; P.spells++; if (h.id !== 'sobre' && h.id !== 'hemeroteca') P.last = h.id; S.mas = h.id === 'sobre' ? 0 : sumaD(S, p); desde(S, 'h' + p, h.id, () => c.fn(S, p, A.g)); S.mas = 0;
+    if (c.sp) { sync(S); const md = !P.f2 ? cnt(S, p, 'Medio') : 0; P.f2 = 1; P.spells++; if (h.id !== 'hemeroteca') P.last = h.id; S.mas = sumaD(S, p); desde(S, 'h' + p, h.id, () => c.fn(S, p, A.g)); S.mas = 0;
       /* om: cuando su dueño juega una maniobra */
-      if (h.id !== 'sobre') for (const m of [...P.board]) if (C[m.id].om && !m.sil && !m.jail && m.h > 0) desde(S, ref(m), m.id, () => C[m.id].om(S, p, m));
+      for (const m of [...P.board]) if (C[m.id].om && !m.sil && !m.jail && m.h > 0) desde(S, ref(m), m.id, () => C[m.id].om(S, p, m));
       /* ov: cuando la juega el rival */
-      if (h.id !== 'sobre') for (const m of [...foe(S, p)]) if (C[m.id].ov && !m.sil && !m.jail && m.h > 0) desde(S, ref(m), m.id, () => C[m.id].ov(S, 1 - p, m)); if (md > 2) { ev(S, { t: 'fx', r: 'h' + p, x: 'Línea editorial' }); draw(S, p); } }
+      for (const m of [...foe(S, p)]) if (C[m.id].ov && !m.sil && !m.jail && m.h > 0) desde(S, ref(m), m.id, () => C[m.id].ov(S, 1 - p, m)); if (md > 2) { ev(S, { t: 'fx', r: 'h' + p, x: 'Línea editorial' }); draw(S, p); } }
     else {
       const m = mk(S, h.id); if (h.a) { m.a += h.a; m.h += h.a; m.mh += h.a; }
       if (isT(h.id, 'Político') && !P.f1) { if (cnt(S, p, 'Político') > 2) { m.a++; m.h++; m.mh++; why(m, 'syn', 'Político', 1, 1); } P.f1 = 1; }
@@ -169,7 +169,10 @@ function act(S, A) {
       if (c.cor) corrupt(S, p, m);
     }
   } else if (A.t === 'atk') {
-    const m = mOf(S, 'm' + A.u); m.at++; ev(S, { t: 'atk', u: m.u, g: A.g });
+    const m = mOf(S, 'm' + A.u); m.at++;
+    /* pre: al atacar, antes del golpe (Yadós) */
+    if (C[m.id].pre && !m.sil) { S.src = ['card', m.id]; C[m.id].pre(S, p, m); }
+    ev(S, { t: 'atk', u: m.u, g: A.g });
     if (A.g[0] === 'h') hit(S, A.g, m.a);
     else { const d = mOf(S, A.g), da = d.a; hit(S, A.g, m.a); /* esq: no recibe daño al atacar (Aguirre) */ if (C[m.id].esq && !m.sil) ev(S, { t: 'fx', r: ref(m), x: '¡Se da a la fuga!' }); else hit(S, ref(m), da); }
     /* atq: cuando ataca y sigue en pie (con aun, también si cae: Almendra) */

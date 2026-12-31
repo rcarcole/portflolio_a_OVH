@@ -276,7 +276,7 @@ function render(st = S) {
 /* los mandos miran la partida ya resuelta, aunque lo que se ve vaya unos pasos por detrás */
 function live() {
   if (!S || !$('#game')) return; const e = $('#end'), mt = !!myTurn(), P = S.p[view];
-  e.disabled = !mt; e.textContent = mt || !M.ai ? 'Fin de turno' : 'Turno rival'; e.classList.toggle('done', mt && !legal(S).length);
+  e.disabled = !mt; const tx = mt || !M.ai ? 'Fin de turno' : 'Turno rival'; if (e.textContent !== tx) e.textContent = tx; e.classList.toggle('done', mt && !legal(S).length);
   const wt = new Set(Q.map(b => b.A?.t === 'atk' ? b.A.u : 0));
   $('#b0').querySelectorAll('.mn').forEach(x => {
     const m = P.board.find(m => m.u === +x.dataset.m), t = x.querySelector('.tag:not(.two)'), go = mt && !!m && canAtk(m); x.classList.toggle('go', go);
