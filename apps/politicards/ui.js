@@ -139,7 +139,7 @@ const sg_ = n => (n < 0 ? '−' : '+') + Math.abs(n), dlt = (a, h) => a && h ? `
 const srcN = e => e.k === 'hero' ? `«${HERO[e.id].pn}», el poder de ${HERO[e.id].n}` : e.k === 'law' ? NEWS[e.id].n : e.k === 'syn' ? `Sinergia «${SYN[e.id][0]}»` : e.k === 'perk' ? PERK[e.id][0] : nm(e.id);
 function whyBox(m) {
   const c = C[m.id], L = (m.log || []).map(e => `<li><b${!e.f && ((e.a || 0) < 0 || (e.h || 0) < 0) ? ' class="ma"' : ''}>${e.f ? `${e.f} → ${e.t}` : dlt(e.a, e.h)}</b> ${srcN(e)}</li>`);
-  if (m.tmp) L.push(`<li><b>+${-m.tmp} de Ataque</b> Solo este turno</li>`); if (m.au) L.push(`<li><b>+1 de Ataque</b> Sinergia «${SYN.Influencer[0]}»</li>`); if (m.h < m.mh) L.push(`<li><b class="ma">−${m.mh - m.h} de Apoyo</b> Daño recibido</li>`);
+  if (m.tmp) L.push(`<li><b>+${-m.tmp} de Ataque</b> Solo este turno</li>`); if (m.tx) L.push(`<li><b class="ma">−${m.tx} de Ataque</b> Hasta el final de su turno</li>`); if (m.au) L.push(`<li><b>+1 de Ataque</b> Sinergia «${SYN.Influencer[0]}»</li>`); if (m.h < m.mh) L.push(`<li><b class="ma">−${m.mh - m.h} de Apoyo</b> Daño recibido</li>`);
   return L.length ? `<div class="gl why">Ahora <b>${m.a}/${m.h}</b>, su carta es ${c.a}/${c.h}:<ul>${L.join('')}</ul></div>` : '';
 }
 /* las mismas palabras cuando la carta es del rival: sus enemigos son los tuyos */
@@ -152,7 +152,7 @@ function inspect(id, el, btn, mini) {
   const c = C[id], h = HERO[id]; insp.classList.remove('hpop'); insp.classList.toggle('mini', !!mini); linkFor(id, el);
   const bm = S && el.dataset.m && [...S.p[0].board, ...S.p[1].board].find(m => m.u === +el.dataset.m), sg = c ? synG(c, !!el.dataset.h) : '';
   if (mini) { insp.innerHTML = `<div class="gl"><b>${c.n}</b>: ${texto(c, S && el.dataset.h ? sumaD(S, view) : 0)}${S && el.dataset.h && NOW[id] ? `<br><b>Ahora</b>: ${NOW[id](S)}.` : ''}<br>Elige un objetivo marcado en rojo.${btn || ''}</div>`; insp.hidden = false; const r = $('#s0').getBoundingClientRect(); insp.style.left = Math.max(8, (innerWidth - insp.offsetWidth) / 2) + 'px'; insp.style.top = r.top + r.height / 2 - insp.offsetHeight / 2 + 'px'; return; }
-  insp.innerHTML = (c ? cardH(id, { big: 1, mas: S && el.dataset.h ? sumaD(S, view) : 0, s: bm?.sd, sil: bm && bm.sil, now: S && el.dataset.h ? NOW[id]?.(S) : bm?.fug && !bm.sil ? 'ya ha gastado su fuga' : '' }) + (bm ? whyBox(bm) : '') + gloss(bm && bm.sil ? 'censura a' : c.x, !!S && !!el.closest?.('#b1')) + sg : `<div class="gl"><b>${h.n}</b>. ${HINT[id]}.<br><b>${h.pn}</b>: ${h.px}${S && el.closest?.('.side') && S.p[el.closest('#s1') ? 1 - view : view].imm ? `<br><b>Inmune</b>: no recibe daño hasta su próximo turno.` : ''}</div>${S && el.closest?.('.side') ? advBox(el.closest('#s1') ? 1 - view : view) : ''}`) + (btn || '');
+  insp.innerHTML = (c ? cardH(id, { big: 1, mas: S && el.dataset.h ? sumaD(S, view) : 0, s: bm?.sd, sil: bm && bm.sil, now: S && el.dataset.h ? NOW[id]?.(S) : bm?.fug && !bm.sil ? 'ya ha gastado su fuga' : '' }) + (bm ? whyBox(bm) : '') + (bm?.pom ? '<div class="gl"><b>Pompa</b>: ignora el próximo daño que reciba.</div>' : '') + gloss(bm && bm.sil ? 'censura a' : c.x, !!S && !!el.closest?.('#b1')) + sg : `<div class="gl"><b>${h.n}</b>. ${HINT[id]}.<br><b>${h.pn}</b>: ${h.px}${S && el.closest?.('.side') && S.p[el.closest('#s1') ? 1 - view : view].imm ? `<br><b>Inmune</b>: no recibe daño hasta su próximo turno.` : ''}${S && el.closest?.('.side') ? (P => (P.eng ? '<br><b>Engorde de bellota</b>: su próximo esbirro entra con +2/+2.' : '') + (P.veto ? '<br><b>Prohibido</b>: su próxima maniobra cuesta 2 más.' : ''))(S.p[el.closest('#s1') ? 1 - view : view]) : ''}</div>${S && el.closest?.('.side') ? advBox(el.closest('#s1') ? 1 - view : view) : ''}`) + (btn || '');
   insp.hidden = false; const r = el.getBoundingClientRect(), H = insp.offsetHeight, W = innerWidth;
   let x = r.right + 14, y = r.top + r.height / 2 - H / 2;
   if (h) { x = r.left + r.width / 2 - 125; y = r.top > innerHeight / 2 ? r.top - H - 10 : r.bottom + 14; }
@@ -177,7 +177,7 @@ function result(A) {
         const r = ref(m), n = mOf(c, r), k = D(r), T = [], die = c.ev.some(e => e.t === 'die' && e.u === m.u);
         if (c.ev.some(e => e.t === 'raid' && e.u === m.u)) T.push('Capturado'); else if (die) T.push('†' + (k ? ' −' + k : ''));
         else if (!n) T.push('A la mano'); else if (n.id !== m.id) T.push(nm(n.id) + ' ' + n.a + '/' + n.h);
-        else { if (own(c, n) !== p) T.push('Fichado'); if (n.sil && !m.sil) T.push('Censurado'); else if (m.sil && c.ev.some(e => e.t === 'fx' && e.r === r && e.x === 'Ya estaba censurado')) T.push('Ya censurado'); if (n.fz && !m.fz) T.push('Imputado'); if (n.fug && !m.fug) T.push('Se fuga'); else if (k) T.push('−' + k); if (n.a !== m.a || n.mh !== m.mh || n.h !== m.h - k) T.push(n.a + '/' + n.h); }
+        else { if (own(c, n) !== p) T.push('Fichado'); if (n.sil && !m.sil) T.push('Censurado'); else if (m.sil && c.ev.some(e => e.t === 'fx' && e.r === r && e.x === 'Ya estaba censurado')) T.push('Ya censurado'); if (n.fz && !m.fz) T.push('Imputado'); if (m.pom && !n.pom && !n.sil) T.push('Pompa'); if (n.fug && !m.fug) T.push('Se fuga'); else if (k) T.push('−' + k); if (n.a !== m.a || n.mh !== m.mh || n.h !== m.h - k) T.push(n.a + '/' + n.h); }
         if (T.length) R[r] = T.join(' ');
       }
     }
@@ -256,7 +256,7 @@ function side(st, p, el) {
 const CAND = '<svg viewBox="0 0 40 44" aria-hidden="true"><path d="M11 21v-7a9 9 0 0 1 18 0v7" fill="none" stroke="#14171b" stroke-width="9"/><path d="M11 21v-7a9 9 0 0 1 18 0v7" fill="none" stroke="#cfd6dc" stroke-width="4.5"/><rect x="3" y="18" width="34" height="24" rx="5" fill="#f0b92b" stroke="#14171b" stroke-width="2.5"/></svg>';
 function minion(st, m, p) {
   const c = C[m.id], go = p === view && myTurn() && canAtk(m), nw = !seen.has(m.u), stt = m.jail || p !== st.act || st.over ? '' : m.fz ? 'Imputado' : m.at ? 'Ya atacó' : m.a < 1 ? '' : m.zz && !m.di && !m.ad ? 'Espera' : 'Listo'; seen.add(m.u);
-  return `<div class="mn ${m.sd || c.s} ${m.bl ? 'bl' : ''} ${stt === 'Espera' ? 'zz' : ''} ${stt === 'Ya atacó' ? 'atd' : ''} ${m.fz ? 'fz' : ''} ${m.jail ? 'preso' : ''} ${go ? 'go' : ''} ${nw ? 'new' : ''}" id="m${m.u}" data-r="m${m.u}" data-m="${m.u}" data-insp="${m.id}" tabindex="0" role="button" aria-label="${c.n}${m.bl ? ', bloquea' : ''}, ${m.a} de ataque, ${m.h} de apoyo${m.jail ? `, en la cárcel, sale en ${m.jail} ${m.jail > 1 ? 'turnos' : 'turno'}` : stt ? ', ' + stt : ''}">${m.bl ? `<div class="esc ${st.news === 'eclipse' ? 'off' : ''}">${ESC}</div>` : ''}<div class="im">${artS(m.id, m.sd)}${m.jail ? '<div class="rejas"></div>' : ''}<span${/\S{11}|.{22}/.test(nm(m.id)) ? ' class="lw"' : ''}>${nm(m.id)}</span></div><b class="nom">${nm(m.id)}</b>${m.jail ? `<div class="tag">Cárcel</div><div class="cand">${CAND}<b>${m.jail}</b></div>` : m.fz && !stt ? '<div class="tag">Imputado</div>' : stt ? `<div class="tag ${stt === 'Listo' ? 'rdy' : ''}">${stt}</div>` : ''}${m.sil ? '<div class="tag two">Censurado</div>' : ''}${!m.jail && synN(st, p, c) > 1 ? `<em class="pip" title="${SYN[synB(st, p, c)][0]}">${Math.min(3, synN(st, p, c))}</em>` : ''}<i class="at ${m.a > c.a ? 'up' : ''}">${m.a}</i><i class="hp ${m.h < m.mh ? 'hurt' : m.h > c.h ? 'up' : ''}">${m.h}</i></div>`;
+  return `<div class="mn ${m.sd || c.s} ${m.bl ? 'bl' : ''} ${stt === 'Espera' ? 'zz' : ''} ${stt === 'Ya atacó' ? 'atd' : ''} ${m.fz ? 'fz' : ''} ${m.jail ? 'preso' : ''} ${m.pom ? 'pom' : ''} ${go ? 'go' : ''} ${nw ? 'new' : ''}" id="m${m.u}" data-r="m${m.u}" data-m="${m.u}" data-insp="${m.id}" tabindex="0" role="button" aria-label="${c.n}${m.bl ? ', bloquea' : ''}${m.pom ? ', con pompa' : ''}, ${m.a} de ataque, ${m.h} de apoyo${m.jail ? `, en la cárcel, sale en ${m.jail} ${m.jail > 1 ? 'turnos' : 'turno'}` : stt ? ', ' + stt : ''}">${m.bl ? `<div class="esc ${st.news === 'eclipse' ? 'off' : ''}">${ESC}</div>` : ''}<div class="im">${artS(m.id, m.sd)}${m.jail ? '<div class="rejas"></div>' : ''}<span${/\S{11}|.{22}/.test(nm(m.id)) ? ' class="lw"' : ''}>${nm(m.id)}</span></div><b class="nom">${nm(m.id)}</b>${m.jail ? `<div class="tag">Cárcel</div><div class="cand">${CAND}<b>${m.jail}</b></div>` : m.fz && !stt ? '<div class="tag">Imputado</div>' : stt ? `<div class="tag ${stt === 'Listo' ? 'rdy' : ''}">${stt}</div>` : ''}${m.sil ? '<div class="tag two">Censurado</div>' : ''}${!m.jail && synN(st, p, c) > 1 ? `<em class="pip" title="${SYN[synB(st, p, c)][0]}">${Math.min(3, synN(st, p, c))}</em>` : ''}<i class="at ${m.a > c.a ? 'up' : ''}">${m.a}</i><i class="hp ${m.h < m.mh ? 'hurt' : m.h > c.h ? 'up' : ''}">${m.h}</i></div>`;
 }
 function hand(st) {
   const el = $('#hand'); if (!el) return; const P = st.p[view], n = P.hand.length, u = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hw'));
@@ -347,7 +347,8 @@ const busyTurn = x => x.fx.length || x.dr.some(d => !d[2]) || x.rb || x.nt.lengt
 const anyDead = x => x.fx.some(f => f.dead) || (x.sub || []).some(anyDead);
 /* ficha de cualquier carta del historial: al pasar el ratón, al tocarla o con el teclado */
 function info(el) { if (!el) return unspect(); inspect(el.dataset.info, el); unlink(); }
-modal.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') info(e.target.closest('[data-info]')); });
+/* los que ya enseñan su ficha al entrar (mazo, historial) se quedan fuera: pasar por el nombre, que es otro elemento, la cerraba */
+modal.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && !e.target.closest('[data-dl],[data-l]')) info(e.target.closest('[data-info]')); });
 modal.addEventListener('click', e => { if (modal.querySelector('.hist')) info(e.target.closest('[data-info]')); });
 modal.addEventListener('focusin', e => { const el = e.target.closest('[data-info]'); if (el && el.matches(':focus-visible')) info(el); });
 /* en táctil, mantener pulsado también la enseña, sin esperar a soltar */
@@ -1052,10 +1053,15 @@ function papeles(tie, w, l, won) {
   reta();
 }
 
-/* lista del mazo, ordenada por coste, una línea por carta */
+/* cuántas cartas hay de cada coste, como en Hearthstone; de 7 en adelante, juntas */
+function curva(d) {
+  const N = Array(8).fill(0); d.forEach(c => N[Math.min(7, C[c].c)]++); const M = Math.max(...N, 1), q = i => i === 7 ? '7 o más' : i;
+  return `<div class="crv" role="img" aria-label="Cartas por coste. ${N.map((n, i) => `De ${q(i)}: ${n}`).join('. ')}">${N.map((n, i) => `<div title="${n} ${n === 1 ? 'carta' : 'cartas'} de ${q(i)} de Oro"><s><b class="${n ? '' : 'cero'}">${n}</b><u style="height:${Math.round(n / M * 58)}px"></u></s><i>${i === 7 ? '7+' : i}</i></div>`).join('')}</div>`;
+}
+/* lista del mazo, ordenada por coste, una línea por carta, y debajo la curva */
 function deckList(d, extra = [], head = 'Tu mazo') {
   const n = {}; d.forEach(c => n[c] = (n[c] || 0) + 1); const L = Object.keys(n).sort((a, b) => C[a].c - C[b].c || C[a].n.localeCompare(C[b].n));
-  return `<aside class="dl" aria-label="${head}"><h3>${head}<span>${d.length} cartas</span></h3><ol>${L.map(c => `<li><button class="${C[c].s}" data-dl="${c}" aria-label="${C[c].n}, cuesta ${C[c].c}, ${n[c]} copia${n[c] > 1 ? 's' : ''}"><i>${C[c].c}</i><span>${nm(c)}</span><div>${art(c)}</div>${n[c] > 1 ? `<b>${n[c]}</b>` : extra.includes(c) ? '<b title="Fichada en campaña">★</b>' : ''}</button></li>`).join('')}</ol></aside>`;
+  return `<aside class="dl" aria-label="${head}"><h3>${head}<span>${d.length} cartas</span></h3><ol>${L.map(c => `<li><button class="${C[c].s}" data-dl="${c}" aria-label="${C[c].n}, cuesta ${C[c].c}, ${n[c]} copia${n[c] > 1 ? 's' : ''}"><i>${C[c].c}</i><span>${nm(c)}</span><div>${art(c)}</div>${n[c] > 1 ? `<b>${n[c]}</b>` : extra.includes(c) ? '<b title="Fichada en campaña">★</b>' : ''}</button></li>`).join('')}</ol>${curva(d)}</aside>`;
 }
 const wireDl = (root, cb) => root.querySelectorAll('[data-dl]').forEach(b => { const c = b.dataset.dl; b.onpointerenter = e => e.pointerType === 'mouse' && inspect(c, b); b.onpointerleave = unspect; b.onfocus = () => b.matches(':focus-visible') && inspect(c, b); b.onclick = () => cb ? cb(c) : inspect(c, b); });
 /* ventajas de cada bando en la campaña, para la ficha del líder y el mapa */

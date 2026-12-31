@@ -289,13 +289,37 @@ const LORE = {
 };
 
 /* ===== Rivales de la campaña: líderes de comunidades autónomas =====
-   No son cartas nuevas ni líderes que se puedan elegir: llevan el poder y el mazo de uno que ya existe (ba). im: la carta de la que toman la cara; si no la hay, se usa img/<id>.webp.
+   No son cartas nuevas ni líderes que se puedan elegir: llevan el mazo de uno que ya existe (ba) y un poder propio (PODER), que solo usa la máquina. im: la carta de la que toman la cara; si no la hay, se usa img/<id>.webp.
    v: su ventaja, un enchufe. No salen al recorrer HERO, para que ninguna lista los enseñe */
+/* id: [nombre, texto, qué hace]. Como en `hero`: tg y tf, objetivo; ok, cuándo se puede; fn, efecto. vp: valor extra para la IA */
+const libres = (S, p) => S.p[p].board.filter(m => !m.jail), afora = (S, p, n) => { S.p[p].arm += n; ev(S, { t: 'fx', r: 'h' + p, x: `+${n} Aforamiento` }); };
+const PODER = {
+  b_juanma: ['A dos escaños', 'Roba una carta. Obtienes 2 de Aforamiento.', { fn: (S, p) => { afora(S, p, 2); draw(S, p); } }],
+  b_azcon: ['Salir al balcón', 'Otorga +2 de Apoyo a un esbirro aliado.', { tg: 'a', fn: (S, p, g) => buff(S, mOf(S, g), 0, 2) }],
+  b_manueco: ['Mover los hilos', 'Otorga +2 de Ataque a un esbirro aliado solo este turno.', { tg: 'a', tf: m => canAtk(m), fn: (S, p, g) => tempA(S, mOf(S, g), 2) }],
+  b_guardiola: ['Engorde de bellota', 'Tu próximo esbirro entra con +2/+2.', { ok: (S, p) => !S.p[p].eng, fn: (S, p) => { S.p[p].eng = 1; ev(S, { t: 'fx', r: 'h' + p, x: 'El próximo, +2/+2' }); } }],
+  b_miras: ['Otear la huerta', 'Roba una carta si tu rival tiene más que tú en la mano.', { ok: (S, p) => S.p[1 - p].hand.length > S.p[p].hand.length, fn: (S, p) => draw(S, p) }],
+  b_prohens: ['Prohibido', 'La próxima maniobra de tu rival cuesta 2 más.', { ok: (S, p) => !S.p[1 - p].veto, fn: (S, p) => { S.p[1 - p].veto = 1; ev(S, { t: 'fx', r: 'h' + (1 - p), x: 'Próxima maniobra: 2 más' }); } }],
+  b_rueda: ['Sin ruedines', 'Otorga Vía urgente y +1 de Ataque a un esbirro aliado que aún no pueda atacar.', { tg: 'a', tf: m => m.zz && !m.di && !m.ad && !m.at, fn: (S, p, g) => { mOf(S, g).di = true; buff(S, mOf(S, g), 1, 0); }, vp: (S, p, g) => mOf(S, g).a * 1.2 }],
+  b_buruaga: ['Pompa', 'Un esbirro aliado aleatorio ignora el próximo daño que reciba.', { ok: (S, p) => libres(S, p).some(m => !m.pom), fn: (S, p) => { const m = pick(libres(S, p).filter(m => !m.pom)); m.pom = 1; ev(S, { t: 'fx', r: ref(m), x: 'Pompa' }); } }],
+  b_llorca: ['Naranjazo', 'Inflige 1 de daño a dos esbirros enemigos aleatorios.', { ok: (S, p) => libres(S, 1 - p).length > 0, fn: (S, p) => shuffle(libres(S, 1 - p)).slice(0, 2).forEach(m => hit(S, ref(m), 1)) }],
+  b_aguirre: ['Salir rana', 'Invoca un esbirro aleatorio que cueste 1.', { ok: (S, p) => S.p[p].board.length < MAXB, fn: (S, p) => summon(S, p, pick(POOL('D').filter(c => !C[c].sp && C[c].c === 1))) }],
+  b_paje: ['Verso suelto', 'Inflige 2 de daño a un esbirro enemigo y a otro aliado aleatorio.', { tg: 'e', fn: (S, p, g) => { hit(S, g, 2); const L = libres(S, p); if (L.length) hit(S, ref(pick(L)), 2); } }],
+  b_illa: ['Tomar asiento', 'Otorga Bloquear y +1/+1 a un esbirro aliado que no tenga Bloquear.', { tg: 'a', tf: m => !m.bl, fn: (S, p, g) => { mOf(S, g).bl = true; buff(S, mOf(S, g), 1, 1); } }],
+  b_armengol: ['Orden en la sala', 'Un esbirro enemigo pierde 2 de Ataque hasta el final de su próximo turno.', { tg: 'e', tf: m => m.a > 0 && !m.tx, fn: (S, p, g) => { const m = mOf(S, g), n = Math.min(2, m.a); m.a -= n; m.tx = n; ev(S, { t: 'fx', r: g, x: `−${n} en su turno`, a: -n, h: 0 }); } }],
+  b_patxi: ['Turno de réplica', 'El esbirro enemigo con más Ataque recibe 1 de daño y pierde 1 de Ataque.', { ok: (S, p) => libres(S, 1 - p).length > 0, fn: (S, p) => { const m = libres(S, 1 - p).reduce((a, b) => b.a > a.a ? b : a); hit(S, ref(m), 1); buff(S, m, -1, 0); } }],
+  b_barbon: ['Escanciar', 'Restaura 1 de Vida a tu líder y 1 de Apoyo a tus esbirros.', { ok: (S, p) => S.p[p].hp < S.p[p].max || libres(S, p).some(m => m.h < m.mh), fn: (S, p) => { heal(S, 'h' + p, 1); libres(S, p).forEach(m => heal(S, ref(m), 1)); } }],
+  b_chivite: ['Chupinazo', 'Tus esbirros obtienen +1 de Ataque solo este turno.', { ok: (S, p) => S.p[p].board.some(canAtk), fn: (S, p) => libres(S, p).forEach(m => tempA(S, m, 1)) }],
+  b_oscar: ['Y el Óscar es para…', 'Otorga +2/+1 a un esbirro aliado aleatorio.', { ok: (S, p) => libres(S, p).length > 0, fn: (S, p) => buff(S, pick(libres(S, p)), 2, 1) }],
+  b_morant: ['Capotazo', 'Devuelve a la mano de su dueño un esbirro enemigo que cueste 2 o menos.', { tg: 'e', tf: m => C[m.id].c <= 2, fn: (S, p, g) => { ev(S, { t: 'fx', r: g, x: '¡Olé!' }); bounce(S, g); } }],
+  b_alegria: ['Mar de lágrimas', 'Restaura 1 de Vida a tu líder, o 3 si tiene menos que el rival.', { ok: (S, p) => S.p[p].hp < S.p[p].max, fn: (S, p) => heal(S, 'h' + p, S.p[p].hp < S.p[1 - p].hp ? 3 : 1) }],
+  b_montero: ['Recaudar', 'Inflige 1 de daño al líder enemigo. Restaura 1 de Vida al tuyo.', { fn: (S, p) => { hit(S, 'h' + (1 - p), 1); heal(S, 'h' + p, 1); } }]
+};
 const BARONES = [
   ['b_juanma', C.juanma.n, 'Andalucía', 'mariano', 'jefe', 'juanma'], ['b_azcon', 'Jorge Balcón', 'Aragón', 'rojas', 'becarios'], ['b_manueco', 'Alfonso Muñeco', 'Castilla y León', 'rojas', 'fuero'], ['b_guardiola', 'María Guardiana', 'Extremadura', 'mariano', 'spin'], ['b_miras', 'Fernando López Mirador', 'Región de Murcia', 'mariscal', 'jefe'],
   ['b_prohens', 'Marga Prohíbens', 'Illes Balears', 'canas', 'fuero'], ['b_rueda', 'Alfonso Ruedines', 'Galicia', 'mariano', 'becarios'], ['b_buruaga', 'María José Burbujaga', 'Cantabria', 'canas', 'jefe'], ['b_llorca', 'Juanfran Pérez Lorca', 'Comunitat Valenciana', 'mariscal', 'becarios'], ['b_aguirre', C.aguirre.n, 'Comunidad de Madrid', 'canas', 'plató', 'aguirre'],
   ['b_paje', C.paje.n, 'Castilla-La Mancha', 'pedro', 'jefe', 'paje'], ['b_illa', C.illa.n, 'Catalunya', 'yoli', 'fuero', 'illa'], ['b_armengol', C.gestora.n, 'Illes Balears', 'pedro', 'becarios', 'gestora'], ['b_patxi', C.patxi.n, 'Euskadi', 'tabernero', 'spin', 'patxi'], ['b_barbon', 'Adrián Barbudo', 'Asturias', 'tabernero', 'jefe'],
   ['b_chivite', 'María Chivito', 'Navarra', 'yoli', 'becarios'], ['b_oscar', 'Óscar Lopezón', 'Comunidad de Madrid', 'ione', 'spin'], ['b_morant', 'Diana Morante', 'Comunitat Valenciana', 'ione', 'jefe'], ['b_alegria', 'Pilar Tristeza', 'Aragón', 'pedro', 'fuero'], ['b_montero', 'María Jesús Montera', 'Andalucía', 'yoli', 'plató']
-].map(([id, n, ca, ba, v, im]) => { const h = { ...HERO[ba], id, n, ca, ba, v, im }; Object.defineProperty(HERO, id, { value: h }); HINT[id] = ca; PARTY[id] = PARTY[h.s === 'D' ? 'rojas' : 'pedro']; return h; });
+].map(([id, n, ca, ba, v, im]) => { const { tg, tf, ok, fn, r, ...B } = HERO[ba], [pn, px, o] = PODER[id], h = { ...B, id, n, ca, ba, v, im, pn, px, ...o }; Object.defineProperty(HERO, id, { value: h }); HINT[id] = ca; PARTY[id] = PARTY[h.s === 'D' ? 'rojas' : 'pedro']; return h; });
 /* el mazo de cualquiera de ellos: el de su líder, sin su propia carta */
 const mazoRival = h => { const d = mazoVivo(HERO[h].ba || h), im = HERO[h].im; d.forEach((c, i) => { if (c === im) d[i] = [HERO[h].s === 'D' ? 'indalecio' : 'alan', 'cunado', 'becario', 'cm'].find(o => d.filter(x => x === o).length < 2); }); return d; };

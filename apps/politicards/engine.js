@@ -32,7 +32,7 @@ function hit(S, r, n) {
     if (S.news === 'futbol') n = Math.max(1, n - dob(S));
     const b = Math.min(P.arm, n); P.arm -= b; P.hp -= n - b;
     S.st.big = Math.max(S.st.big, n);
-  } else { const m = mOf(S, r); if (!m || m.jail) return; m.h -= n; }
+  } else { const m = mOf(S, r); if (!m || m.jail) return; /* pom: la pompa de Burbujaga para un golpe entero */ if (m.pom) { m.pom = 0; return ev(S, { t: 'fx', r, x: '¡Plop!' }); } m.h -= n; }
   ev(S, { t: 'dmg', r, n });
 }
 function heal(S, r, n) {
@@ -46,11 +46,13 @@ const why = (m, k, id, a, h) => { if (!a && !h) return; const L = m.log ??= [], 
 const buff = (S, m, a, h) => { if (!m || m.jail) return; const da = Math.max(-m.a, a); why(m, ...(S.src || ['card', m.id]), da, h); m.a = Math.max(0, m.a + a); m.h += h; m.mh += h; ev(S, { t: 'fx', r: ref(m), x: (a >= 0 ? '+' : '') + a + '/' + (h >= 0 ? '+' : '') + h, a: da, h }); };
 /* Censurar a alguien ya censurado no hace nada.
    Censura: fuera texto, palabras clave, imputación y mejoras. Vuelve a sus números de carta; el daño recibido se conserva */
-const silence = (S, m) => { if (!m || m.jail) return; if (m.sil) return ev(S, { t: 'fx', r: ref(m), x: 'Ya estaba censurado' }); const c = C[m.id]; m.sil = 1; m.tmp = 0; m.log = []; m.bl = m.di = false; m.fz = 0; m.a = c.a + (m.au || 0); m.mh = c.h; m.h = Math.min(m.h, c.h); ev(S, { t: 'fx', r: ref(m), x: 'Censurado' }); };
+const silence = (S, m) => { if (!m || m.jail) return; if (m.sil) return ev(S, { t: 'fx', r: ref(m), x: 'Ya estaba censurado' }); const c = C[m.id]; m.sil = 1; m.tmp = m.tx = m.pom = 0; m.log = []; m.bl = m.di = false; m.fz = 0; m.a = c.a + (m.au || 0); m.mh = c.h; m.h = Math.min(m.h, c.h); ev(S, { t: 'fx', r: ref(m), x: 'Censurado' }); };
 /* esbirros de p que suben el daño de sus maniobras (los que llevan `mas`) y cuánto suman entre todos */
 const suman = (S, p) => S.p[p].board.filter(m => C[m.id].mas && !m.sil && !m.jail), sumaD = (S, p) => suman(S, p).reduce((n, m) => n + C[m.id].mas, 0);
 /* p descarta la carta i de su mano: en pantalla sale al centro, de espaldas, y arde */
 const tira = (S, p, i) => { const h = S.p[p].hand.splice(i, 1)[0]; ev(S, { t: 'tira', p, i, u: h.u }); return h; };
+/* n de Ataque de más, solo este turno */
+const tempA = (S, m, n) => { m.a += n; m.tmp = (m.tmp || 0) - n; ev(S, { t: 'fx', r: ref(m), x: `+${n} este turno`, a: n, h: 0 }); };
 const freeze = (S, m) => { if (!m || m.jail) return; m.fz = 2; ev(S, { t: 'fx', r: ref(m), x: 'Imputado' }); };
 function give(S, p, id, mod = 0, deck = 0) { const P = S.p[p]; if (P.hand.length >= MAXH) return false; P.hand.push({ u: S.uid++, id, mod }); ev(S, { t: 'draw', p, id, deck }); sync(S); return true; }
 function draw(S, p, n = 1) {
@@ -112,7 +114,7 @@ const cost = (S, p, h) => {
   const c = C[h.id], P = S.p[p]; let v = c.c + (h.mod || 0) - (h.id === 'sobre' ? 0 : P.disc);
   if (isT(h.id, 'Político') && !P.f1 && cnt(S, p, 'Político') > 1) v--;
   if (c.sp && !P.f2 && cnt(S, p, 'Medio') > 1) v -= 2;
-  if (c.sp && P.dsp) v -= P.dsp; /* Lo País */
+  if (c.sp && P.dsp) v -= P.dsp; /* Lo País */ if (c.sp && P.veto) v += 2; /* Prohíbens */
   /* caro: maniobras del rival más caras (Cayetana). bar: tus Internacionales más baratos (Petro) */
   if (c.sp) v += foe(S, p).filter(m => C[m.id].caro && !m.sil).length;
   if (isT(h.id, 'Internacional')) v -= 2 * P.board.filter(m => C[m.id].bar && !m.sil).length;
@@ -148,7 +150,7 @@ function act(S, A) {
   if (A.t === 'play') {
     S.src = ['card', P.hand.find(h => h.u === A.u).id];
     const i = P.hand.findIndex(h => h.u === A.u), h = P.hand[i], c = C[h.id];
-    P.gold -= cost(S, p, h); if (h.id !== 'sobre') P.disc = 0; if (c.sp) P.dsp = 0; P.hand.splice(i, 1); P.played++;
+    P.gold -= cost(S, p, h); if (h.id !== 'sobre') P.disc = 0; if (c.sp) P.dsp = P.veto = 0; P.hand.splice(i, 1); P.played++;
     ev(S, { t: 'cast', p, id: h.id, g: A.g, sp: c.sp });
     if (c.sp) { sync(S); const md = !P.f2 ? cnt(S, p, 'Medio') : 0; P.f2 = 1; P.spells++; if (h.id !== 'hemeroteca') P.last = h.id; S.mas = sumaD(S, p); desde(S, 'h' + p, h.id, () => c.fn(S, p, A.g)); S.mas = 0;
       /* om: cuando su dueño juega una maniobra */
@@ -161,6 +163,8 @@ function act(S, A) {
       if (NEWS[S.news]?.ty && isT(h.id, NEWS[S.news].ty)) { const k = dob(S); m.a += k; m.h += k; m.mh += k; why(m, 'law', S.news, k, k); gana('news', S.news, k, k); }
       if (S.news === 'cancion') { m.a += dob(S); why(m, 'law', 'cancion', dob(S), 0); gana('news', S.news, dob(S), 0); } if (S.news === 'hotel') { const k = 2 * dob(S); m.h += k; m.mh += k; why(m, 'law', 'hotel', 0, k); gana('news', S.news, 0, k); }
       if (P.perks.includes('spin') && !P.first) { m.a++; why(m, 'perk', 'spin', 1, 0); gana('h' + p, 'spin', 1, 0); } P.first = 1;
+      /* eng: «Engorde de bellota», de Guardiana */
+      if (P.eng) { P.eng = 0; m.a += 2; m.h += 2; m.mh += 2; why(m, 'hero', P.hero, 2, 2); gana('h' + p, P.hero, 2, 2); }
       P.board.splice(A.pos ?? P.board.length, 0, m); sync(S); ev(S, { t: 'say', u: m.u, id: m.id });
       for (const [r, id, a, h] of en) desde(S, r, id, () => ev(S, { t: 'fx', r: ref(m), x: `+${a}/+${h}`, a, h, ya: 1 }));
       /* oj: lo que hace una carta cuando el rival juega un esbirro */
@@ -193,6 +197,8 @@ function endTurn(S) {
   /* Hilillos de plastilina: n turnos que quedan, d daño */
   if (P.hil) { const { d } = P.hil; S.src = ['card', 'hilillos']; if (foe(S, p).length) { ev(S, { t: 'fx', r: 'h' + p, x: 'Hilillos' }); desde(S, 'h' + p, 'hilillos', () => [...foe(S, p)].forEach(m => hit(S, ref(m), d))); } if (--P.hil.n < 1) P.hil = 0; sweep(S); if (S.over) return sync(S); }
   for (const m of P.board) if (m.fz) m.fz = 0;
+  /* tx: el Ataque que le falta solo hasta que acabe su turno (Armengola) */
+  for (const m of P.board) if (m.tx) { m.a += m.tx; m.tx = 0; }
   for (const m of all(S)) if (m.tmp) { m.a = Math.max(0, m.a + m.tmp); m.tmp = 0; }
   P.gold = 0; P.disc = 0; P.mudo = 0; S.act = 1 - p; if (S.act === S.start) S.round++; startTurn(S);
 }
@@ -249,8 +255,8 @@ function mulligan(S, p, us) {
 function score(S, me) {
   if (S.over) return S.over === 3 ? -500 : S.over === me + 1 ? 9999 : -9999;
   const side = p => {
-    const P = S.p[p], hp = P.hp + P.arm; let v = hp * .55 - (hp < 14 ? (14 - hp) * .5 : 0) + P.hand.length * 1.7 - P.due * .5 + (P.dsp || 0) * .4 + (P.vo ? 2 : 0) + (P.dif || 0) * 1.4 + (P.hil ? P.hil.n * P.hil.d * 1.3 : 0);
-    for (const m of P.board) { const c = C[m.id]; if (m.jail) { v += (m.a + m.h) * (m.jail > 1 ? .55 : .75); continue; } v += 1 + m.a * 1.15 + m.h * .9 + (m.bl ? .8 : 0) - (m.fz ? m.a * .6 : 0) - (m.debt && !m.sil ? m.debt * .5 : 0) ; if (!m.sil) v += (c.v || 0); }
+    const P = S.p[p], hp = P.hp + P.arm; let v = hp * .55 - (hp < 14 ? (14 - hp) * .5 : 0) + P.hand.length * 1.7 - P.due * .5 + (P.dsp || 0) * .4 + (P.vo ? 2 : 0) + (P.eng ? 2.6 : 0) - (P.veto ? 1.6 : 0) + (P.dif || 0) * 1.4 + (P.hil ? P.hil.n * P.hil.d * 1.3 : 0);
+    for (const m of P.board) { const c = C[m.id]; if (m.jail) { v += (m.a + m.h) * (m.jail > 1 ? .55 : .75); continue; } v += 1 + m.a * 1.15 + m.h * .9 + (m.bl ? .8 : 0) - (m.fz ? m.a * .6 : 0) - (m.debt && !m.sil ? m.debt * .5 : 0) + (m.pom ? 1.5 + m.a * .3 : 0); if (!m.sil) v += (c.v || 0); }
     return v;
   };
   const reach = q => S.p[1 - q].board.some(m => m.bl && !m.jail) || S.p[1 - q].imm ? 0 : S.p[q].board.reduce((s, m) => s + (m.fz || m.jail ? 0 : m.a), 0);
@@ -263,7 +269,7 @@ const clone = S => { const c = snap(S); c.live = 0; c.ev = []; return c; };
 function think(S, level = 1) {
   if (S.vote) { const by = S.vote.by, val = id => (NEWS[id].w ? NEWS[id].w(S, by) : 0) + Math.random() * (level ? .8 : 6); return { t: 'law', id: val(S.vote.o[0]) >= val(S.vote.o[1]) ? S.vote.o[0] : S.vote.o[1] }; }
   const me = S.act, base = score(S, me) + (level ? 0 : 1), L = legal(S); if (!L.length) return { t: 'end' };
-  let R = L.map(A => { const s = clone(S); act(s, A); return { A, s, v: score(s, me) + (level ? 0 : Math.random() * 7 - 3) }; }).sort((a, b) => b.v - a.v);
+  let R = L.map(A => { const s = clone(S); act(s, A); return { A, s, v: score(s, me) + (A.t === 'pow' && HERO[S.p[me].hero].vp ? HERO[S.p[me].hero].vp(S, me, A.g) : 0) + (level ? 0 : Math.random() * 7 - 3) }; }).sort((a, b) => b.v - a.v);
   if (R[0].v > 9000) return R[0].A;
   if (level > 1) for (const r of R.slice(0, 7)) { let b = r.v; const L2 = legal(r.s); for (const A of L2.slice(0, 40)) { const s = clone(r.s); act(s, A); b = Math.max(b, score(s, me)); } r.v = b + r.v * .001; }
   R.sort((a, b) => b.v - a.v);
