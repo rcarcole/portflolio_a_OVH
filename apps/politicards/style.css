@@ -169,10 +169,10 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;padding:0;min-
 .poll{width:auto;height:100%;background:none;border:0;overflow:visible;border-radius:12px}.poll::after{content:none}.hemi{height:100%;width:auto;max-width:100%}.poll .hemi{filter:drop-shadow(0 2px 0 #5a2f12)}
 .hemi circle{transition:fill .5s;stroke:#5a2f12;stroke-width:.7}.hemi text{font:400 16px var(--t);fill:#3a1c0a}.res .hemi{height:auto;width:min(100%,400px);margin:auto}.res .hemi text{fill:#fff;font-size:27px}
 .ld.pres .im{border-color:var(--gold);box-shadow:0 0 0 3px #8b5605}
-.syn{position:absolute;left:max(14px,calc(50% - var(--u)*4.4));display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.syn{position:absolute;right:calc(50% + var(--u)*2.46 + 4px);display:flex;flex-direction:column;gap:5px;align-items:flex-end}.syn button{white-space:nowrap}#game:not(.fila) .syn:has(:nth-child(4)){gap:1px}#game:not(.fila) .syn:has(:nth-child(4)) button{min-height:calc(var(--u)*.185);line-height:1;padding:0 7px;font-size:clamp(11.5px,calc(var(--u)*.13),14px)}
 .syn button{background:#7a4519;color:#ffe9c4;border-radius:8px;padding:3px 9px;font-weight:700;font-size:14px;line-height:1.25;min-height:28px}.syn .x2{background:var(--gold);color:var(--ink)}.syn .x3{background:#1c7a3c;color:#fff;box-shadow:0 0 0 2px #fff}
 #game .side{position:relative}
-@media(max-width:700px){.syn{left:0;right:0;flex-direction:row;justify-content:center;top:100%}#s0 .syn{top:auto;bottom:100%}.syn button{font-size:13px;padding:1px 7px;min-height:24px}#s1{margin-bottom:22px}#s0{margin-top:22px}.mid{gap:6px}}
+.fila .syn{left:0;right:0;flex-direction:row;justify-content:center;top:100%}.fila #s0 .syn{top:auto;bottom:100%}.fila .syn button{font-size:13px;padding:1px 7px;min-height:24px}.fila .syn button span{display:none}.fila .syn:has(:nth-child(4)){gap:3px}.fila .syn:has(:nth-child(4)) button{font-size:11.5px;padding:1px 4px}.fila #s1{margin-bottom:22px}.fila #s0{margin-top:22px}@media(max-width:700px){.mid{gap:6px}}
 .pista{display:block;font-style:normal;font-size:15px;color:#6a4b3d;padding:2px 14px 0;line-height:1.15}.hero small{font-size:14px;color:#6a4b3d;line-height:1.15;display:block}.ht{display:block;font-size:14px;line-height:1.15;margin-bottom:4px}
 .laws{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}.laws button{background:#f7f2e5;border:3px solid var(--ink);padding:14px;text-align:left;border-radius:6px;box-shadow:0 5px 0 #c4ad83}.laws button:hover{background:#fff}.laws b{display:block;font:400 21px/1.1 'Abril Fatface',serif;margin-bottom:6px}
 #back{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9}
@@ -203,7 +203,7 @@ body:has(#fx .show) #insp{display:none!important}
 .syl{display:grid;gap:8px;margin-top:10px}.syl section{display:grid;grid-template-columns:150px minmax(0,1fr);column-gap:14px;padding:9px 12px;border-radius:10px;border:3px solid #e3d1ab}.syl h3{font-size:17px;margin:0;align-self:end}.syl h3 span{color:var(--ink)}.syl small{grid-column:1;font-size:14px}.syl section>div{grid-column:2;grid-row:1/3;align-self:center}
 .syl p{margin:2px 0;padding:3px 8px;border-radius:6px;line-height:1.25}.syl .on{border-color:var(--gold);background:#fff}.syl .off{opacity:.62}.syl .got{background:#ffe14d}.syl .nxt{box-shadow:inset 0 0 0 2px var(--gold)}.syl em{font-style:normal;font-weight:700;font-size:13px;white-space:nowrap;background:#1c7a3c;color:#fff;border-radius:5px;padding:1px 7px}.syl .nxt em{background:#8b5605}
 @media(max-width:560px){.syl section{grid-template-columns:minmax(0,1fr)}.syl section>div{grid-column:1;grid-row:auto}}
-@media(min-width:1000px){.syn{left:max(88px,calc(50% - var(--u)*4.4))}}
+
 #links path{animation:none;stroke-dasharray:none;filter:none;stroke-linejoin:round}#links .gw{stroke:var(--lk);stroke-width:18;opacity:.35}#links .md{stroke:var(--lk);stroke-width:8}#links .th{stroke:var(--lk);stroke-width:2.5}#links .co{stroke:#fff;stroke-width:2.6}#links circle{fill:#fff;stroke:var(--lk);stroke-width:5}
 .mn.lk .im,.hc.lk .card{box-shadow:0 0 0 3px #fff,0 0 0 7px var(--lk),0 0 26px 11px var(--lk)!important}
 .fl.sy{color:#fff;-webkit-text-stroke-color:var(--lk)}
