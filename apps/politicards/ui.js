@@ -151,7 +151,7 @@ function inspect(id, el, btn, mini) {
   if ($('.mn.atk') && !drag?.held) return;
   const c = C[id], h = HERO[id]; insp.classList.remove('hpop'); insp.classList.toggle('mini', !!mini); linkFor(id, el);
   const bm = S && el.dataset.m && [...S.p[0].board, ...S.p[1].board].find(m => m.u === +el.dataset.m), sg = c ? synG(c, !!el.dataset.h) : '';
-  if (mini) { insp.innerHTML = `<div class="gl"><b>${c.n}</b>: ${texto(c, S && el.dataset.h ? sumaD(S, view) : 0)}${S && el.dataset.h && NOW[id] ? `<br><b>Ahora</b>: ${NOW[id](S)}.` : ''}<br>Elige un objetivo marcado en rojo.</div>`; insp.hidden = false; const r = $('#s0').getBoundingClientRect(); insp.style.left = Math.max(8, (innerWidth - insp.offsetWidth) / 2) + 'px'; insp.style.top = r.top + r.height / 2 - insp.offsetHeight / 2 + 'px'; return; }
+  if (mini) { insp.innerHTML = `<div class="gl"><b>${c.n}</b>: ${texto(c, S && el.dataset.h ? sumaD(S, view) : 0)}${S && el.dataset.h && NOW[id] ? `<br><b>Ahora</b>: ${NOW[id](S)}.` : ''}<br>Elige un objetivo marcado en rojo.${btn || ''}</div>`; insp.hidden = false; const r = $('#s0').getBoundingClientRect(); insp.style.left = Math.max(8, (innerWidth - insp.offsetWidth) / 2) + 'px'; insp.style.top = r.top + r.height / 2 - insp.offsetHeight / 2 + 'px'; return; }
   insp.innerHTML = (c ? cardH(id, { big: 1, mas: S && el.dataset.h ? sumaD(S, view) : 0, s: bm?.sd, sil: bm && bm.sil, now: S && el.dataset.h ? NOW[id]?.(S) : bm?.fug && !bm.sil ? 'ya ha gastado su fuga' : '' }) + (bm ? whyBox(bm) : '') + gloss(bm && bm.sil ? 'censura a' : c.x, !!S && !!el.closest?.('#b1')) + sg : `<div class="gl"><b>${h.n}</b>. ${HINT[id]}.<br><b>${h.pn}</b>: ${h.px}${S && el.closest?.('.side') && S.p[el.closest('#s1') ? 1 - view : view].imm ? `<br><b>Inmune</b>: no recibe daño hasta su próximo turno.` : ''}</div>${S && el.closest?.('.side') ? advBox(el.closest('#s1') ? 1 - view : view) : ''}`) + (btn || '');
   insp.hidden = false; const r = el.getBoundingClientRect(), H = insp.offsetHeight, W = innerWidth;
   let x = r.right + 14, y = r.top + r.height / 2 - H / 2;
@@ -271,7 +271,7 @@ function render(st = S) {
   hand(st);
   $('#news').innerHTML = st.news ? `<b>${st.x2 ? '<i>×2</i> ' : ''}${NEWS[st.news].n}</b><span>${leyX(st.news, st.x2)}</span>` : `<b>Ronda ${st.round}</b><span>Votación en la ronda ${nextVote(st.round)}</span>`;
   fillHemi($('#hm'), seats(st, view), lados(st.p[view].hero, st.p[o].hero));
-  strip(); mark(); live(); if (sel) foresee(sel); pintaMira();
+  revisa(); strip(); mark(); live(); if (sel) foresee(sel); pintaMira();
 }
 /* los mandos miran la partida ya resuelta, aunque lo que se ve vaya unos pasos por detrás */
 function live() {
@@ -288,7 +288,7 @@ function live() {
 }
 function mark() {
   nofc(); fcO = null;
-  document.querySelectorAll('.ok,.sel,.drop,.suma').forEach(e => e.classList.remove('ok', 'sel', 'drop', 'suma')); if (!sel) return;
+  document.querySelectorAll('.ok,.sel,.drop,.suma').forEach(e => e.classList.remove('ok', 'sel', 'drop', 'suma')); if (!sel) { if (!drag) { arrow(); document.querySelectorAll('.apunta').forEach(e => e.classList.remove('apunta')); } return; }
   const e = sel.k === 'hand' ? $(`[data-h="${sel.u}"]`) : sel.k === 'min' ? $('#m' + sel.u) : $('[data-pow]'); e && e.classList.add('sel');
   sel.g.forEach(r => $('#' + r)?.classList.add('ok')); if (sel.k === 'hand' && !sel.g.length) $('#b0').classList.add('drop');
   const c = sel.k === 'hand' && C[S.p[view].hand.find(h => h.u === sel.u)?.id]; if (c && pega(c)) suman(S, view).forEach(m => $('#m' + m.u)?.classList.add('suma'));
@@ -768,13 +768,16 @@ async function aiTurn() {
 }
 
 /* ---------- entrada: toque, arrastre y teclado ---------- */
-let drag = null;
+let drag = null, sinMenu = 0;
+document.addEventListener('contextmenu', e => { if (performance.now() - sinMenu < 800) e.preventDefault(); });
 function arrow(a, b) { const s = $('#arrow'); if (!a) { s.style.display = 'none'; return; } s.style.display = 'block'; s.firstElementChild.setAttribute('d', `M${a[0]} ${a[1]}Q${(a[0] + b[0]) / 2} ${Math.min(a[1], b[1]) - 50} ${b[0]} ${b[1]}`); s.lastElementChild.setAttribute('cx', b[0]); s.lastElementChild.setAttribute('cy', b[1]); }
 function choose(el) {
   if (el.dataset.h) { const h = S.p[view].hand.find(x => x.u === +el.dataset.h); if (!h) return null; if (!canPlay(S, view, h)) return { no: whyNot(h) }; return { k: 'hand', u: h.u, g: targets(S, view, C[h.id]), lib: sinObj(S, view, C[h.id]) }; }
   if (el.dataset.m) { const m = S.p[view].board.find(x => x.u === +el.dataset.m); if (!m) return null; if (!canAtk(m)) return { no: C[m.id].nk && !m.sil ? 'Es un edificio: no puede atacar' : m.jail ? 'Está en la cárcel' : m.fz ? 'Está imputado: este turno no ataca' : m.a < 1 ? 'No tiene Ataque' : m.at ? 'Ya ha atacado' : 'Acaba de llegar: ataca el próximo turno' }; return { k: 'min', u: m.u, g: atkTargets(S, view) }; }
   if (el.dataset.pow !== undefined) { if (!canPow(S, view)) return { no: S.news === 'apagon' ? 'Hay apagón: sin poderes' : S.p[view].pu ? 'Ya lo has usado este turno' : S.p[view].gold < powCost(S, view) ? 'Te falta Oro' : 'Ahora no tiene objetivo' }; return { k: 'pow', g: targets(S, view, HERO[S.p[view].hero]) }; }
 }
+/* lo elegido puede dejar de valer mientras se apunta: la mesa cambia con lo que llega del servidor */
+const revisa = () => { if (!sel) return; const c = S && !S.over ? choose({ dataset: sel.k === 'hand' ? { h: sel.u } : sel.k === 'min' ? { m: sel.u } : { pow: '' } }) : null; sel = c && !c.no ? c : null; };
 const whyNot = h => cost(S, view, h) > S.p[view].gold ? 'Te falta Oro' : !C[h.id].sp && S.p[view].board.length >= MAXB ? 'Tu mesa está llena' : C[h.id].sp && S.p[view].mudo ? 'Turno sin maniobras' : 'Ahora no tiene objetivo';
 const fire = g => { const s = sel; sel = null; arrow(); if (s.k === 'hand') doAct({ t: 'play', u: s.u, g }); else if (s.k === 'min') doAct({ t: 'atk', u: s.u, g }); else doAct({ t: 'pow', g }); };
 const tip = (el, t) => { const b = el.getBoundingClientRect(); pop('fl x', t, Math.max(130, Math.min(innerWidth - 130, b.left + b.width / 2)), b.top, 1100); };
@@ -783,9 +786,10 @@ document.addEventListener('pointerdown', e => {
   if (!$('#game') || !modal.hidden || e.target.closest('.mid button,.tools,.strip')) return;
   if (e.target.closest('#playit,#back')) return;
   const sy = e.target.closest('[data-syn]'); if (sy) { const q = sy.closest('#s1') ? 1 - view : view; dialog(q === view ? 'Tus sinergias' : 'Sinergias del rival', `<p>Cuentan los esbirros del mismo tipo que ${q === view ? 'tengas' : 'tenga'} en la mesa.</p>${synInfo(q, sy.dataset.syn)}`, [['Vale', close]]); return; }
+  if (e.button) { if (sel && !drag) { sinMenu = performance.now(); sel = null; unspect(); mark(); } return; }
   const el = pickEl(e.target); if (!el || drag) return;
   try { el.releasePointerCapture(e.pointerId); } catch { }
-  const d = drag = { el, id: e.pointerId, x: e.clientX, y: e.clientY, dedo: e.pointerType !== 'mouse', on: false };
+  const d = drag = { el, id: e.pointerId, x: e.clientX, y: e.clientY, dedo: e.pointerType !== 'mouse', on: false, fijo: !!sel?.g.length };
   /* mantener pulsado enseña la ficha de cualquier carta, sea de quien sea el turno */
   if (d.dedo && el.dataset.insp) d.t = setTimeout(() => { if (drag !== d || d.on || !$('#game') || !modal.hidden) return; d.held = true; sel = null; mark(); inspect(el.dataset.insp, el); }, HOLD);
 });
@@ -803,35 +807,57 @@ function objetivo(x, y) {
   if (!sel?.g.length) return null; const o = document.elementFromPoint(x, y)?.closest?.('[data-r]')?.dataset.r; if (o && sel.g.includes(o)) return o; if (o && o !== 'm' + sel.u) return null;
   let r = null, m = ($('#h' + view)?.offsetWidth || 90) * .45; for (const g of sel.g) { const b = $('#' + g)?.getBoundingClientRect(); if (!b) continue; const d = Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom)); if (d < m) { m = d; r = g; } } return r;
 }
+/* la flecha, de lo elegido a donde está el ratón o el dedo */
+function sigueA(x, y) {
+  const r = objetivo(x, y), q = r && $('#' + r), b = q?.getBoundingClientRect(), f = $(sel.k === 'hand' ? `[data-h="${sel.u}"]` : sel.k === 'min' ? '#m' + sel.u : '#s0 [data-pow]')?.getBoundingClientRect();
+  document.querySelectorAll('.apunta').forEach(n => n !== q && n.classList.remove('apunta')); q?.classList.add('apunta'); hoverT(q);
+  arrow(f ? [f.left + f.width / 2, f.top + f.height / 2] : [x, y], b ? [b.left + b.width / 2, b.top + b.height / 2] : [x, y]);
+}
 const noDrag = vuelve => { const d = drag; drag = null; clearTimeout(d?.t); arrow(); suelta(d, vuelve); return d; };
 document.addEventListener('pointermove', e => {
-  const d = drag; if (!d || e.pointerId !== d.id || !$('#game')) return;
+  const d = drag;
+  /* elegido con un clic: la flecha sigue al ratón hasta el segundo */
+  if (!d && sel?.g.length && e.pointerType === 'mouse' && $('#game') && modal.hidden) { if (myTurn()) return sigueA(e.clientX, e.clientY); sel = null; unspect(); return mark(); }
+  if (!d || e.pointerId !== d.id || !$('#game')) return;
   if (!d.on) {
     if (d.nope || Math.hypot(e.clientX - d.x, e.clientY - d.y) <= 10) return; clearTimeout(d.t);
+    /* el segundo clic, aunque se mueva un poco, es para el objetivo */
+    if (d.fijo && sel && (sel.g.includes(d.el.dataset.r) || !choose(d.el))) return;
     const c = myTurn() ? choose(d.el) : null; if (!c || c.no) { d.nope = true; if (c && !d.held) tip(d.el, c.no); return; }
     d.on = true; d.held = false; sel = c; unspect(); mark(); foresee(sel);
   }
   if (!sel) return; const { clientX: x, clientY: y } = e; if (!sel.g.length) { if (sel.k === 'hand') lleva(d, x, y); return; }
-  const r = objetivo(x, y), q = r && $('#' + r), b = q?.getBoundingClientRect(), f = $(sel.k === 'hand' ? `[data-h="${sel.u}"]` : sel.k === 'min' ? '#m' + sel.u : '#s0 [data-pow]')?.getBoundingClientRect();
-  document.querySelectorAll('.apunta').forEach(n => n !== q && n.classList.remove('apunta')); q?.classList.add('apunta'); hoverT(q);
-  arrow(f ? [f.left + f.width / 2, f.top + f.height / 2] : [d.x, d.y], b ? [b.left + b.width / 2, b.top + b.height / 2] : [x, y]);
+  sigueA(x, y);
 });
 document.addEventListener('pointercancel', e => { if (!drag || e.pointerId !== drag.id) return; noDrag(); sel = null; unspect(); mark(); });
 document.addEventListener('pointerup', e => {
-  if (drag && e.pointerId !== drag.id) return; const d = noDrag(true); if (!$('#game') || !modal.hidden) return;
+  if (drag ? e.pointerId !== drag.id : e.button > 0) return; const d = noDrag(true); if (!$('#game') || !modal.hidden) return;
   if (d?.held) return unspect();
   if (d?.on) {
     if (!sel) return; const x = e.clientX, y = e.clientY, r = objetivo(x, y); if (r) return fire(r);
     if (sel.k === 'hand' && sel.lib && !document.elementFromPoint(x, y)?.closest('#hand,#s0,.tools,.strip' + (sel.g.length ? ',[data-r],.mid button' : ''))) { document.querySelector('#lleva')?.remove(); return fire(); }
     sel = null; return mark();
   }
-  if (d?.nope || e.target.closest?.('.mid button,.tools,.strip,#playit,#back,[data-syn]')) return; toca(pickEl(e.target));
+  if (d?.nope || e.target.closest?.('.mid button,.tools,.strip,#playit,#back,[data-syn]')) return; toca(pickEl(e.target), e);
 });
-/* un toque o un clic solo enseña la ficha; se juega y se ataca arrastrando. La excepción es un poder sin objetivo, que es un botón */
-function toca(el) {
-  if (sel) { sel = null; mark(); } if (!el) return unspect(); const c = myTurn() ? choose(el) : null;
+/* lo que necesita objetivo se puede arrastrar o elegir con dos clics: el primero en quien apunta y el segundo en el objetivo. Lo demás se juega
+   arrastrando, y un clic enseña su ficha. La excepción es un poder sin objetivo, que es un botón */
+function toca(el, e) {
+  revisa(); const c = myTurn() ? choose(el || document.body) : null, s = sel;
+  if (s?.g.length && myTurn()) {
+    const r = el ? el.dataset.r : objetivo(e.clientX, e.clientY); if (r && s.g.includes(r)) { unspect(); return fire(r); }
+    /* un enemigo que no vale: se avisa y se sigue apuntando */
+    if (el?.closest('#b1,#s1') && r) return tip(el, s.k === 'min' && s.g.every(g => S.p[1 - view].board.some(m => 'm' + m.u === g && m.bl)) ? 'Antes, quien tiene Bloquear' : 'No es un objetivo válido');
+  }
+  if (sel) { sel = null; mark(); } if (!el) return unspect();
   if (c?.k === 'pow' && !c.g.length) { sel = c; return fire(); }
-  const p = !c ? '' : c.no || (c.k === 'hand' ? c.g.length ? c.lib ? 'Arrástrala hasta un esbirro tuyo o suéltala en la mesa para no devolver ninguno' : 'Arrástrala hasta su objetivo' : 'Arrástrala a la mesa para jugarla' : c.k === 'min' ? 'Arrástralo hasta un enemigo para atacar' : 'Arrastra el poder hasta su objetivo');
+  if (c?.g?.length && !(s && s.k === c.k && s.u === c.u)) {
+    sel = c; unspect(); mark(); foresee(sel); sfx.card();
+    /* en el móvil no hay ratón que enseñe la ficha: sale el texto en corto, salvo que tape a tu líder y sea un objetivo */
+    if (el.dataset.insp && C[el.dataset.insp] && (c.lib || e.pointerType !== 'mouse') && !c.g.includes('h' + view)) { inspect(el.dataset.insp, el, c.lib ? '<button class="btn" id="playit">Jugar sin devolver</button>' : '', 1); const b = $('#playit'); if (b) b.onclick = () => fire(); }
+    return;
+  }
+  const p = !c ? '' : c.no || (c.g.length ? '' : 'Arrástrala a la mesa para jugarla');
   if (el.dataset.insp) inspect(el.dataset.insp, el, p && `<div class="gl pista">${p}.</div>`);
 }
 /* con teclado se sigue eligiendo con Intro: primero la carta y luego el objetivo */
@@ -1014,12 +1040,16 @@ const casilla = p => camp.map[p[0]][p[1]];
 function creaCamp(h) {
   camp = { v: 5, id: Date.now() + (HERO[h].s === 'D' ? 1 : 0), h, deck: mazoSalida(h), mas: [], perks: [], ...mapaDe(h), pos: null, en: null, mod: 0, rw: [] }; guardaC();
 }
+/* al tocar un líder en campaña: su poder y las cartas con las que sale, antes de decidir */
+function verMazo(h, si, ok, d = mazoSalida(h)) {
+  const H = HERO[h]; sfx.talk(H.n); dialog(H.n, `<div class="rwd vmz"><div><div class="fr ${H.s}">${art(h)}<p>${HINT[h]}</p></div><p><b>${H.pn}.</b> ${H.px}</p><p>Estas son las cartas con las que empiezas la campaña. Con cada victoria fichas más.</p></div>${deckList(d, [], 'Su mazo')}</div>`, [[si, () => { close(); ok(); }], ['Volver', close]]); wireDl(modal);
+}
 /* la primera vez, en campaña o en partida rápida: un líder de cada bando. Si hay una campaña a medias de antes, el suyo ya está elegido */
 function eligeDos(sig) {
   leave(); music('menu'); const el = { I: CAMPS.I?.h, D: CAMPS.D?.h }, fijo = { ...el };
   app.innerHTML = `<div class="page dos">${CRUZ}<header><h2>Elige a tus dos líderes</h2></header>${rec.runs || rec.w || rec.l ? `<div class="cambio"><b>La campaña es nueva.</b> Ahora tiene mapa y los líderes se desbloquean. ${el.I || el.D ? `La que tenías a medias con ${HERO[el.I || el.D].n} sigue en el mapa nuevo, así que ese líder ya está elegido.` : `Todo el mundo empieza de cero, ${rec.runs ? 'también tú, que ya la habías ganado' : 'también quien ya jugaba'}.`}</div>` : ''}<ul class="regl"><li><b>Eliges uno de cada bando.</b> Con cada uno tienes una campaña, y puedes ir alternando.</li><li><b>Los otros seis se bloquean</b> en la campaña y en la partida rápida.</li><li><b>Al final de cada campaña hay un líder del otro bando.</b> Si le ganas, lo desbloqueas, y ya no lo pierdes.</li><li><b>En multijugador</b> tienes a los ocho desde ya.</li></ul>${['I', 'D'].map(s => `<h3>${LADO[s]}</h3><div class="heroes">${Object.values(HERO).filter(h => h.s === s).map(h => tarjeta(h)).join('')}</div>`).join('')}<div class="dosb"><button class="btn big" id="ok2"></button></div></div>`;
   const pinta = () => { app.querySelectorAll('[data-k]').forEach(b => { const s = HERO[b.dataset.k].s; b.setAttribute('aria-pressed', el[s] === b.dataset.k); b.classList.toggle('no', !!el[s] && el[s] !== b.dataset.k); }); const b = $('#ok2'); b.disabled = !(el.I && el.D); b.textContent = b.disabled ? el.I ? 'Falta el de derechas' : el.D ? 'Falta el de izquierdas' : 'Elige uno de cada' : `Empezar con ${HERO[el.I].n} y ${HERO[el.D].n}`; };
-  app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const h = b.dataset.k, s = HERO[h].s; if (fijo[s] && fijo[s] !== h) return dialog('Ya tienes una campaña', `<p>Estás a medias con ${HERO[fijo[s]].n}, así que empiezas con ese líder.</p>`, [['Vale', close]]); el[s] = h; sfx.talk(HERO[h].n); pinta(); });
+  app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const h = b.dataset.k, s = HERO[h].s; if (fijo[s] && fijo[s] !== h) return dialog('Ya tienes una campaña', `<p>Estás a medias con ${HERO[fijo[s]].n}, así que empiezas con ese líder.</p>`, [['Vale', close]]); verMazo(h, 'Elegir', () => { el[s] = h; pinta(); $('#ok2').scrollIntoView({ block: 'nearest' }); }, fijo[s] ? CAMPS[s].deck : undefined); });
   $('#bk').onclick = menu; const ya = () => { close(); sfx.gavel(); rec.ini = [el.I, el.D]; rec.des = [...rec.ini]; save('rec', rec); for (const s of ['D', 'I']) if (!CAMPS[s]) creaCamp(el[s]); else { ponJefe(CAMPS[s], rec.des); save('camps', CAMPS); } (sig || campMap)(); };
   $('#ok2').onclick = () => { sfx.card(); dialog('¿Seguro?', `<p><b>${HERO[el.I].n}</b> y <b>${HERO[el.D].n}</b> serán tus dos líderes, y <b>luego no se pueden cambiar</b>.</p><p>Los otros seis se quedan bloqueados en la campaña y en la partida rápida. Se desbloquean de uno en uno: están al final de cada campaña, y te quedas con quien vences.</p><p>En multijugador puedes usar a los ocho desde ya.</p>`, [['Empezar', ya], ['Volver a elegir', close]]); }; pinta();
 }
@@ -1029,11 +1059,11 @@ const rivalDe = n => ({ n: nomC(n), d: n.t === 'b' ? 'Jefe final' : n.t === 'e' 
 const DIBC = { p: 'M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4', f: 'M9 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8M2 21c0-5 3-7 7-7s7 2 7 7M19 7v6M16 10h6', d: 'M3 8h18v12H3zM9 8V4h6v4M3 13h18', s: 'M8 8a4 4 0 1 1 6 3.5c-1.5 1-2 1.700-2 3.500M12 20v.1' };
 function campMap() {
   if (!rec.ini) return eligeDos(); leave(); music('menu'); const lado = set.lado === 'D' ? 'D' : 'I'; camp = CAMPS[lado]; const ot = s => { set.lado = s; save('set', set); campMap(); };
-  const pes = `<div class="chips pes lad" role="tablist">${['I', 'D'].map(s => { const c = CAMPS[s], h = c?.h || deBando(s)[0]; return `<button role="tab" data-s="${s}" class="${s}" aria-selected="${s === lado}">${art(h)}<span>${LADO[s]}<small>${c ? HERO[h].n : 'Sin empezar'} · ${Math.max(0, deBando(CONTRA[s]).length - 1)}/3</small></span></button>`; }).join('')}</div>`, wirePes = () => app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { if (b.dataset.s !== lado) { sfx.card(); ot(b.dataset.s); } });
+  const pes = `<div class="chips pes lad" role="tablist">${['I', 'D'].map(s => { const c = CAMPS[s], h = c?.h || deBando(s)[0]; return `<button role="tab" data-s="${s}" class="${s}" aria-selected="${s === lado}">${art(h)}<span>${LADO[s]}<small>${c ? HERO[h].n : 'Sin empezar'} · ${deBando(s).length}/4</small></span></button>`; }).join('')}</div>`, wirePes = () => app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { if (b.dataset.s !== lado) { sfx.card(); ot(b.dataset.s); } });
   /* sin campaña en este bando: se empieza otra con cualquiera de los que ya tiene */
   if (!camp) {
     app.innerHTML = `<div class="page">${CRUZ}<header><h2>Camino a la Moncloa</h2></header>${pes}<p>Elige con quién empiezas la campaña de ${lado === 'I' ? 'izquierdas' : 'derechas'}.</p><div class="heroes">${Object.values(HERO).filter(h => h.s === lado).map(h => tarjeta(h, !abierto(h.id))).join('')}</div></div>`;
-    $('#bk').onclick = menu; wirePes(); app.querySelectorAll('[data-k]').forEach(b => b.onclick = async () => { const h = b.dataset.k; if (!abierto(h)) return cerrado(h); sfx.talk(HERO[h].n); const V = await alFrente(h, b); if (!V) return; creaCamp(h); campMap(); app.append(V); V.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'both' }).finished.then(() => V.remove()); }); return;
+    $('#bk').onclick = menu; wirePes(); app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const h = b.dataset.k; if (!abierto(h)) return cerrado(h); verMazo(h, 'Empezar la campaña', async () => { const V = await alFrente(h, b); if (!V) return; creaCamp(h); campMap(); app.append(V); V.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'both' }).finished.then(() => V.remove()); }); }); return;
   }
   if (camp.rw.length) return reward();
   const N = camp.map, A = N.length, IR = sigue(N, camp.pos), va = (r, c) => IR.some(p => p[0] === r && p[1] === c), X = (r, c) => r === A - 1 ? 50 : (c + .5 + N[r][c].x) * 100 / COLS, Y = r => (A - 1 - r + .5) * 100 / A, ya = p => camp.hecho?.includes(p.join());
@@ -1401,7 +1431,7 @@ function hemer() {
   $('#bk').onclick = menu;
 }
 function help() {
-  dialog('Cómo se juega', `<p>Deja sin Vida al otro líder.</p><dl><dt>Oro</dt><dd>Pagas cartas con él. Sube uno por turno hasta 10.</dd><dt>Segundo turno</dt><dd>Empezar primero es una ventaja. Por eso quien va segundo recibe una carta más, un Sobre y un Interventor 1/2.</dd><dt>Mano</dt><dd>Caben 10 cartas. Si está llena, la que robes se pierde.</dd><dt>Desgaste</dt><dd>Si tu mazo está vacío, cada carta que debas robar te hace daño: 1, luego 2, luego 3… Así ninguna partida se queda atascada.</dd><dt>Final de turno</dt><dd>El botón se pone verde cuando ya no puedes hacer nada más.</dd><dt>Esbirros</dt><dd>Hasta cinco en la mesa. Atacan una vez por turno, desde el turno siguiente a entrar.</dd><dt>Bloquear</dt><dd>Hay que atacarle antes que a nadie.</dd><dt>Vía urgente</dt><dd>Ataca nada más llegar, sin esperar un turno.</dd><dt>Censura</dt><dd>Anula el texto, las palabras clave y las mejoras de un esbirro.</dd><dt>Esbirro</dt><dd>Una carta que está en la mesa. El líder nunca cuenta como esbirro, ni tampoco las cartas de la mano o del mazo. «Tus esbirros» son los de tu lado de la mesa.</dd><dt>Enemigo</dt><dd>Cualquier esbirro rival o su líder.</dd><dt>Maniobras</dt><dd>Las cartas sin Ataque ni Apoyo: casos, eventos y montajes. Hacen su efecto y se gastan.</dd><dt>Corrupción</dt><dd>Al llegar desde la mano, otro Político de tu mesa que aún pueda atacar gana +1 de Ataque hasta que acabe el turno.</dd><dt>Primera medida</dt><dd>Efecto que salta cuando llega a la mesa desde la mano.</dd><dt>Último escándalo</dt><dd>Efecto que salta cuando cae.</dd><dt>Congreso</dt><dd>Muestra quién va ganando: cada punto de Vida de ventaja vale 3 escaños.</dd><dt>Votación</dt><dd>Cada tres rondas, quien tenga más escaños elige una ley que vale para los dos.</dd><dt>Real Decreto</dt><dd>Si empiezas tu turno con 210 escaños (12 de Vida de ventaja), recibes esta carta una vez por partida: ${C.decreto.x}</dd></dl><h3>Sinergias de tipo</h3>${synInfo()}<p>Arrastra las cartas a la mesa, y los esbirros hasta el enemigo al que atacan. Para ver qué hace una carta, mantenla pulsada o pon el ratón encima. Teclado: Intro para elegir, Esc para soltar, F para acabar el turno, H para ver el historial.</p>`, [['A jugar', close]]);
+  dialog('Cómo se juega', `<p>Deja sin Vida al otro líder.</p><dl><dt>Oro</dt><dd>Pagas cartas con él. Sube uno por turno hasta 10.</dd><dt>Segundo turno</dt><dd>Empezar primero es una ventaja. Por eso quien va segundo recibe una carta más, un Sobre y un Interventor 1/2.</dd><dt>Mano</dt><dd>Caben 10 cartas. Si está llena, la que robes se pierde.</dd><dt>Desgaste</dt><dd>Si tu mazo está vacío, cada carta que debas robar te hace daño: 1, luego 2, luego 3… Así ninguna partida se queda atascada.</dd><dt>Final de turno</dt><dd>El botón se pone verde cuando ya no puedes hacer nada más.</dd><dt>Esbirros</dt><dd>Hasta cinco en la mesa. Atacan una vez por turno, desde el turno siguiente a entrar.</dd><dt>Bloquear</dt><dd>Hay que atacarle antes que a nadie.</dd><dt>Vía urgente</dt><dd>Ataca nada más llegar, sin esperar un turno.</dd><dt>Censura</dt><dd>Anula el texto, las palabras clave y las mejoras de un esbirro.</dd><dt>Esbirro</dt><dd>Una carta que está en la mesa. El líder nunca cuenta como esbirro, ni tampoco las cartas de la mano o del mazo. «Tus esbirros» son los de tu lado de la mesa.</dd><dt>Enemigo</dt><dd>Cualquier esbirro rival o su líder.</dd><dt>Maniobras</dt><dd>Las cartas sin Ataque ni Apoyo: casos, eventos y montajes. Hacen su efecto y se gastan.</dd><dt>Corrupción</dt><dd>Al llegar desde la mano, otro Político de tu mesa que aún pueda atacar gana +1 de Ataque hasta que acabe el turno.</dd><dt>Primera medida</dt><dd>Efecto que salta cuando llega a la mesa desde la mano.</dd><dt>Último escándalo</dt><dd>Efecto que salta cuando cae.</dd><dt>Congreso</dt><dd>Muestra quién va ganando: cada punto de Vida de ventaja vale 3 escaños.</dd><dt>Votación</dt><dd>Cada tres rondas, quien tenga más escaños elige una ley que vale para los dos.</dd><dt>Real Decreto</dt><dd>Si empiezas tu turno con 210 escaños (12 de Vida de ventaja), recibes esta carta una vez por partida: ${C.decreto.x}</dd></dl><h3>Sinergias de tipo</h3>${synInfo()}<p>Arrastra las cartas a la mesa, y los esbirros hasta el enemigo al que atacan. También puedes apuntar con dos clics: uno en tu esbirro, tu poder o la carta, y otro en el objetivo. Para ver qué hace una carta, mantenla pulsada o pon el ratón encima. Teclado: Intro para elegir, Esc para soltar, F para acabar el turno, H para ver el historial.</p>`, [['A jugar', close]]);
 }
 document.addEventListener('contextmenu', e => { if (e.target.closest('#game')) e.preventDefault(); });
 /* gancho mínimo para pruebas y recarga en caliente */
