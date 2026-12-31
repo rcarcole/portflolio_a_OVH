@@ -42,7 +42,8 @@ function heal(S, r, n) {
 }
 /* apunta en el personaje de dónde sale cada mejora: k = tipo de origen, id = cuál, a/h = cuánto (o f/t = antes y después) */
 const why = (m, k, id, a, h) => { if (!a && !h) return; const L = m.log ??= [], z = L.at(-1); if (z && z.k === k && z.id === id && !z.f) { z.a += a; z.h += h; if (!z.a && !z.h) L.pop(); } else L.push({ k, id, a, h }); };
-const buff = (S, m, a, h) => { if (!m || m.jail) return; why(m, ...(S.src || ['card', m.id]), Math.max(-m.a, a), h); m.a = Math.max(0, m.a + a); m.h += h; m.mh += h; ev(S, { t: 'fx', r: ref(m), x: (a >= 0 ? '+' : '') + a + '/' + (h >= 0 ? '+' : '') + h }); };
+/* a y h, en el suceso: lo que cambia de verdad, para que la pantalla lo dibuje saliendo de quien lo causa (S.by) */
+const buff = (S, m, a, h) => { if (!m || m.jail) return; const da = Math.max(-m.a, a); why(m, ...(S.src || ['card', m.id]), da, h); m.a = Math.max(0, m.a + a); m.h += h; m.mh += h; ev(S, { t: 'fx', r: ref(m), x: (a >= 0 ? '+' : '') + a + '/' + (h >= 0 ? '+' : '') + h, a: da, h }); };
 /* Censurar a alguien ya censurado no hace nada.
    Censura: fuera texto, palabras clave, imputación y mejoras. Vuelve a sus números de carta; el daño recibido se conserva */
 const silence = (S, m) => { if (!m || m.jail) return; if (m.sil) return ev(S, { t: 'fx', r: ref(m), x: 'Ya estaba censurado' }); const c = C[m.id]; m.sil = 1; m.tmp = 0; m.log = []; m.bl = m.di = false; m.fz = 0; m.a = c.a + (m.au || 0); m.mh = c.h; m.h = Math.min(m.h, c.h); ev(S, { t: 'fx', r: ref(m), x: 'Censurado' }); };
@@ -65,11 +66,11 @@ function summon(S, p, id, o = {}) {
   P.board.splice(o.pos ?? P.board.length, 0, m); sync(S); return m;
 }
 /* Corrupción: otro Político de tu mesa que aún pueda atacar gana +1 de Ataque, solo hasta que acabe el turno */
-function corrupt(S, p, m) { const L = S.p[p].board.filter(o => o !== m && isT(o.id, 'Político') && canAtk(o)); if (!L.length) return; const o = pick(L); o.a++; o.tmp = (o.tmp || 0) - 1; ev(S, { t: 'fx', r: ref(o), x: 'Corrupción: +1 este turno' }); }
+function corrupt(S, p, m) { const L = S.p[p].board.filter(o => o !== m && isT(o.id, 'Político') && canAtk(o)); if (!L.length) return; const o = pick(L); o.a++; o.tmp = (o.tmp || 0) - 1; desde(S, ref(m), 'corrupcion', () => ev(S, { t: 'fx', r: ref(o), x: 'Corrupción: +1 este turno', a: 1, h: 0 })); }
 /* jail: turnos que le quedan en la cárcel. Mientras, ocupa sitio, pero ni actúa ni le afecta nada */
 const kill = m => { if (m && !m.jail) m.dead = 1; };
 /* auras de tipo: se recalculan tras cada cambio de mesa */
-function auras(S) { for (const p of [0, 1]) { const n = cnt(S, p, 'Influencer'); for (const m of S.p[p].board) { const w = isT(m.id, 'Influencer') && n > 1 ? 1 : 0; if (w !== (m.au || 0)) { m.a = Math.max(0, m.a + w - (m.au || 0)); m.au = w; } m.ad = w && n > 2 ? 1 : 0; } } }
+function auras(S) { for (const p of [0, 1]) { const n = cnt(S, p, 'Influencer'); for (const m of S.p[p].board) { const w = isT(m.id, 'Influencer') && n > 1 ? 1 : 0; if (w !== (m.au || 0)) { const d = w - (m.au || 0); m.a = Math.max(0, m.a + d); m.au = w; if (!m.jail && m.h > 0 && !m.dead) desde(S, 'syn', 'Influencer', () => ev(S, { t: 'fx', r: ref(m), x: (d > 0 ? '+1' : '−1') + ' de Ataque', a: d, h: 0 })); } m.ad = w && n > 2 ? 1 : 0; } } }
 function sweep(S) {
   auras(S);
   for (let k = 0; k < 30; k++) {
@@ -84,7 +85,7 @@ function sweep(S) {
     /* oc: cuando cae un esbirro enemigo, una vez por turno */
     for (const [, p] of o) for (const w of S.p[1 - p].board) if (C[w.id].oc && !w.sil && !w.ocd) { w.ocd = 1; desde(S, ref(w), w.id, () => C[w.id].oc(S, 1 - p, w)); }
     /* oa: cuando cae otro esbirro aliado */
-    for (const [, p] of o) for (const w of S.p[p].board) if (C[w.id].oa && !w.sil && !w.jail && w.h > 0 && !w.dead) { const b = S.src; S.src = ['card', w.id]; C[w.id].oa(S, p, w); S.src = b; }
+    for (const [, p] of o) for (const w of S.p[p].board) if (C[w.id].oa && !w.sil && !w.jail && w.h > 0 && !w.dead) { const b = S.src; S.src = ['card', w.id]; desde(S, ref(w), w.id, () => C[w.id].oa(S, p, w)); S.src = b; }
     for (const [m, p] of o) {
       if (S.news === 'vinted') heal(S, 'h' + p, dob(S));
       if (C[m.id].dr && !m.sil) for (let i = 0; i < (S.news === 'ferraz' ? 1 + dob(S) : 1); i++) { ev(S, { t: 'scandal', p, id: m.id }); desde(S, ref(m), m.id, () => C[m.id].dr(S, p, m)); }
@@ -155,23 +156,24 @@ function act(S, A) {
       /* ov: cuando la juega el rival */
       for (const m of [...foe(S, p)]) if (C[m.id].ov && !m.sil && !m.jail && m.h > 0) desde(S, ref(m), m.id, () => C[m.id].ov(S, 1 - p, m)); if (md > 2) { ev(S, { t: 'fx', r: 'h' + p, x: 'Línea editorial' }); draw(S, p); } }
     else {
-      const m = mk(S, h.id); if (h.a) { m.a += h.a; m.h += h.a; m.mh += h.a; }
-      if (isT(h.id, 'Político') && !P.f1) { if (cnt(S, p, 'Político') > 2) { m.a++; m.h++; m.mh++; why(m, 'syn', 'Político', 1, 1); } P.f1 = 1; }
-      if (NEWS[S.news]?.ty && isT(h.id, NEWS[S.news].ty)) { const k = dob(S); m.a += k; m.h += k; m.mh += k; why(m, 'law', S.news, k, k); }
-      if (S.news === 'cancion') { m.a += dob(S); why(m, 'law', 'cancion', dob(S), 0); } if (S.news === 'hotel') { const k = 2 * dob(S); m.h += k; m.mh += k; why(m, 'law', 'hotel', 0, k); }
-      if (P.perks.includes('spin') && !P.first) { m.a++; why(m, 'perk', 'spin', 1, 0); } P.first = 1;
+      const en = [], gana = (r, id, a, h) => en.push([r, id, a, h]), m = mk(S, h.id); if (h.a) { m.a += h.a; m.h += h.a; m.mh += h.a; }
+      if (isT(h.id, 'Político') && !P.f1) { if (cnt(S, p, 'Político') > 2) { m.a++; m.h++; m.mh++; why(m, 'syn', 'Político', 1, 1); gana('syn', 'Político', 1, 1); } P.f1 = 1; }
+      if (NEWS[S.news]?.ty && isT(h.id, NEWS[S.news].ty)) { const k = dob(S); m.a += k; m.h += k; m.mh += k; why(m, 'law', S.news, k, k); gana('news', S.news, k, k); }
+      if (S.news === 'cancion') { m.a += dob(S); why(m, 'law', 'cancion', dob(S), 0); gana('news', S.news, dob(S), 0); } if (S.news === 'hotel') { const k = 2 * dob(S); m.h += k; m.mh += k; why(m, 'law', 'hotel', 0, k); gana('news', S.news, 0, k); }
+      if (P.perks.includes('spin') && !P.first) { m.a++; why(m, 'perk', 'spin', 1, 0); gana('h' + p, 'spin', 1, 0); } P.first = 1;
       P.board.splice(A.pos ?? P.board.length, 0, m); sync(S); ev(S, { t: 'say', u: m.u, id: m.id });
+      for (const [r, id, a, h] of en) desde(S, r, id, () => ev(S, { t: 'fx', r: ref(m), x: `+${a}/+${h}`, a, h, ya: 1 }));
       /* oj: lo que hace una carta cuando el rival juega un esbirro */
-      for (const o of [...foe(S, p)]) if (C[o.id].oj && !o.sil) { const b = S.src; S.src = ['card', o.id]; C[o.id].oj(S, 1 - p, o, m); S.src = b; }
+      for (const o of [...foe(S, p)]) if (C[o.id].oj && !o.sil) { const b = S.src; S.src = ['card', o.id]; desde(S, ref(o), o.id, () => C[o.id].oj(S, 1 - p, o, m)); S.src = b; }
       /* al: cuando su dueño juega otro esbirro */
-      for (const o of [...P.board]) if (o !== m && C[o.id].al && !o.sil && !o.jail) { const b = S.src; S.src = ['card', o.id]; C[o.id].al(S, p, o, m); S.src = b; }
+      for (const o of [...P.board]) if (o !== m && C[o.id].al && !o.sil && !o.jail) { const b = S.src; S.src = ['card', o.id]; desde(S, ref(o), o.id, () => C[o.id].al(S, p, o, m)); S.src = b; }
       if (c.bc && (!c.tg || A.g)) desde(S, ref(m), m.id, () => c.bc(S, p, m, A.g));
       if (c.cor) corrupt(S, p, m);
     }
   } else if (A.t === 'atk') {
     const m = mOf(S, 'm' + A.u); m.at++;
     /* pre: al atacar, antes del golpe (Yadós) */
-    if (C[m.id].pre && !m.sil) { S.src = ['card', m.id]; C[m.id].pre(S, p, m); }
+    if (C[m.id].pre && !m.sil) { S.src = ['card', m.id]; desde(S, ref(m), m.id, () => C[m.id].pre(S, p, m)); }
     ev(S, { t: 'atk', u: m.u, g: A.g });
     if (A.g[0] === 'h') hit(S, A.g, m.a);
     else { const d = mOf(S, A.g), da = d.a; hit(S, A.g, m.a); /* esq: no recibe daño al atacar (Aguirre) */ if (C[m.id].esq && !m.sil) ev(S, { t: 'fx', r: ref(m), x: '¡Se da a la fuga!' }); else hit(S, ref(m), da); }
@@ -185,7 +187,7 @@ function endTurn(S) {
   const p = S.act, P = S.p[p];
   const tt = cnt(S, p, 'Tertuliano'); if (tt > 1) { ev(S, { t: 'src', p, syn: 'Tertuliano' }); ev(S, { t: 'fx', r: 'h' + p, x: 'Tertulia' }); const tm = S.live && P.board.filter(m => isT(m.id, 'Tertuliano')); desde(S, tm && ref(pick(tm)), 'tertulia', () => hit(S, rfoe(S, p, 1), tt > 2 ? 2 : 1)); sweep(S); if (S.over) return sync(S); }
   /* Sanciones: 2 o 3 Internacionales */
-  const ti = cnt(S, p, 'Internacional'), sa = ti > 1 ? foe(S, p).filter(m => !m.jail && m.a > 0) : []; if (sa.length) { ev(S, { t: 'src', p, syn: 'Internacional' }); ev(S, { t: 'fx', r: 'h' + p, x: 'Sanciones' }); S.src = ['syn', 'Internacional']; sa.forEach(m => buff(S, m, ti > 2 ? -2 : -1, 0)); sync(S); }
+  const ti = cnt(S, p, 'Internacional'), sa = ti > 1 ? foe(S, p).filter(m => !m.jail && m.a > 0) : []; if (sa.length) { ev(S, { t: 'src', p, syn: 'Internacional' }); ev(S, { t: 'fx', r: 'h' + p, x: 'Sanciones' }); S.src = ['syn', 'Internacional']; desde(S, 'syn', 'Internacional', () => sa.forEach(m => buff(S, m, ti > 2 ? -2 : -1, 0))); sync(S); }
   for (const m of [...P.board]) if (C[m.id].end && !m.sil && P.board.includes(m)) { S.src = ['card', m.id]; ev(S, { t: 'src', p, id: m.id }); desde(S, ref(m), m.id, () => C[m.id].end(S, p, m)); }
   sweep(S); if (S.over) return sync(S);
   /* Hilillos de plastilina: n turnos que quedan, d daño */

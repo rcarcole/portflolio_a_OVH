@@ -21,6 +21,36 @@ const VIDAJEFE = 40;
 const DECJEFE = 9;
 const baronesDe = h => BARONES.filter(b => b.s !== HERO[h].s).map(b => b.id);
 const casJefe = (h, jefe) => ({ t: 'b', x: 0, to: [], f: jefe, hp: VIDAJEFE, l: 2, perks: jefe === h ? ['plató'] : JEFE[jefe] });
+/* quién espera en cada combate, desde una fila. En la misma fila nunca hay dos con el mismo poder y mazo (`ba`), para que elegir camino sea elegir rival;
+   y se evita, por este orden, repetir a alguien en un mismo camino, repetir estilo dos combates seguidos y repetir cara en el mapa */
+function reparte(N, h, desde = 0) {
+  const B = baronesDe(h); let mejor = null, m = 1e9; for (let k = 0; k < 40 && m > 0; k++) { const [p, R] = unReparto(N, B, desde); if (p < m) { m = p; mejor = R; } }
+  mejor.forEach(([r, c, b]) => pon(N[r][c], b));
+}
+/* un reparto posible y lo que tiene de malo. antes: a quién se ha podido encontrar ya quien llega a la casilla; ult: el estilo de su último combate */
+function unReparto(N, B, desde) {
+  const usos = {}, sitios = () => N.map(F => F.map(() => new Set())), antes = sitios(), ult = sitios(), R = []; let total = 0;
+  FILAS.forEach((f, r) => {
+    const L = N[r].map((n, c) => n ? c : -1).filter(c => c >= 0), de = {}; let mejor = null, m = 1e9;
+    if (f && r >= desde) {
+      for (let k = 0; k < 40 && m > 0; k++) {
+        const Q = []; for (const b of shuffle(B)) if (Q.length < L.length && !Q.some(o => HERO[o].ba === HERO[b].ba)) Q.push(b);
+        const p = Q.reduce((s, b, i) => s + (antes[r][L[i]].has(b) ? 100 : 0) + (ult[r][L[i]].has(HERO[b].ba) ? 5 : 0) + (usos[b] || 0) / 10, 0); if (p < m) { m = p; mejor = Q; }
+      }
+      total += m; L.forEach((c, i) => { de[c] = mejor[i]; R.push([r, c, mejor[i]]); });
+    }
+    for (const c of L) {
+      const b = de[c] || N[r][c].f; if (b) usos[b] = (usos[b] || 0) + 1; if (r + 1 >= FILAS.length) continue;
+      for (const d of N[r][c].to) { antes[r][c].forEach(x => antes[r + 1][d].add(x)); if (b) { antes[r + 1][d].add(b); ult[r + 1][d].add(HERO[b].ba); } else ult[r][c].forEach(x => ult[r + 1][d].add(x)); }
+    }
+  });
+  return [total, R];
+}
+/* cambia el rival de una casilla; si llevaba su ventaja, pasa a llevar la del nuevo */
+function pon(n, a) {
+  const de = n.f, i = de && n.perks ? n.perks.indexOf(HERO[de].v) : -1; n.f = a; if (i < 0 || de === a) return;
+  const v = HERO[a].v, otra = n.perks.filter((_, k) => k !== i); n.perks = [v, ...otra.map(k => k === v ? HERO[de].v : k)];
+}
 function nuevoMapa(h, jefe) {
   const N = FILAS.map(() => Array(COLS).fill(null)), pasa = (r, a, b) => { N[r][a] ??= { to: [] }; if (r + 1 < N.length) N[r + 1][b] ??= { to: [] }; if (!N[r][a].to.includes(b)) N[r][a].to.push(b); };
   /* cinco caminos que suben. Dos no se cruzan entre casillas, solo se juntan */
@@ -28,14 +58,16 @@ function nuevoMapa(h, jefe) {
   for (let c of sal) for (let r = 0; r + 1 < N.length; r++) {
     const cruza = d => d !== c && N[r][d]?.to.includes(c), L = [c - 1, c, c + 1].filter(d => d >= 0 && d < COLS && !cruza(d)), d = pick(L); pasa(r, c, d); c = d;
   }
-  /* rivales, del otro bando, como el jefe. Dos por fila de combate, sin que ninguno salga en dos filas */
-  const B = shuffle(baronesDe(h)), suc = shuffle(Object.keys(SUCESOS));
+  const suc = shuffle(Object.keys(SUCESOS));
   N.forEach((F, r) => {
     const L = F.filter(Boolean), f = FILAS[r]; L.forEach(n => { n.x = (rnd(17) - 8) / 100; n.to.sort(); });
     if (!f) { const T = r < DESP ? [...shuffle(['p', 'f', 's']), 'f'] : shuffle(['p', 'f', 'd', 's']); L.forEach((n, i) => { n.t = T[i]; if (n.t === 's') n.s = suc.pop(); }); return; }
-    const dos = B.splice(0, 2), dif = r > 2 && L.length > 1 && rnd(3) ? rnd(L.length) : -1;
-    L.forEach((n, i) => { const e = i === dif, b = dos[i % 2], v = HERO[b].v; n.t = e ? 'e' : 'c'; n.f = b; n.hp = f.hp + (e ? DIFICIL : 0); n.l = f.l; n.perks = f.v || e ? [v] : []; if (e) n.perks.push(pick(['jefe', 'spin', 'becarios', 'fuero'].filter(k => k !== v))); });
+    const dif = r > 2 && L.length > 1 && rnd(3) ? rnd(L.length) : -1;
+    L.forEach((n, i) => { const e = i === dif; n.t = e ? 'e' : 'c'; n.hp = f.hp + (e ? DIFICIL : 0); n.l = f.l; });
   });
+  /* los rivales, del otro bando, como el jefe. Desde el cuarto combate, y en los difíciles, con su ventaja; los difíciles, con otra más */
+  reparte(N, h);
+  N.forEach((F, r) => F.forEach(n => { if (!n?.f) return; const v = HERO[n.f].v; n.perks = FILAS[r].v || n.t === 'e' ? [v] : []; if (n.t === 'e') n.perks.push(pick(['jefe', 'spin', 'becarios', 'fuero'].filter(k => k !== v))); }));
   N.push([casJefe(h, jefe)]); N[N.length - 2].forEach(n => { if (n) n.to = [0]; }); return N;
 }
 /* pone al día la Vida y las ventajas de un mapa ya empezado, sin cambiar rivales ni caminos */
@@ -47,8 +79,7 @@ function sinDespacho(N, pos) {
 /* un mapa empezado con rivales de tu bando: cada uno se cambia por uno del otro, siempre el mismo, y con su ventaja */
 function alOtroBando(N, h) {
   const L = shuffle(baronesDe(h)), por = {}; N.flat().forEach(n => {
-    if (!n || !n.f || n.t === 'b' || HERO[n.f].s !== HERO[h].s) return; const de = n.f, a = n.f = por[de] ??= L.pop(), i = n.perks.indexOf(HERO[de].v);
-    if (i >= 0) { const v = HERO[a].v, otra = n.perks.filter((_, k) => k !== i); n.perks = [v, ...otra.map(k => k === v ? HERO[de].v : k)]; }
+    if (!n || !n.f || n.t === 'b' || HERO[n.f].s !== HERO[h].s) return; pon(n, por[n.f] ??= L.pop());
   });
 }
 /* pone de jefe a quien toque, según los desbloqueados */

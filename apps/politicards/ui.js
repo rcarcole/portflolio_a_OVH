@@ -632,6 +632,48 @@ async function vuela(o, t, k, w, ms, z, soft, yo, lado = 0) {
   /* rebota y desaparece mientras sale el daño */
   const s = -lado || (Math.random() < .5 ? -1 : 1); d.animate([{ transform: at(dx, dy, 1.15, giro), opacity: 1 }, { transform: at(dx + s * w * .5, dy - w * .45, .9, giro + s * 90), opacity: 1, offset: .45 }, { transform: at(dx + s * w * .9, dy + w * .5, .7, giro + s * 200), opacity: 0 }], { duration: 380 * z, fill: 'both' }).finished.catch(() => { }).finally(() => d.remove());
 }
+/* ---------- subidas y bajadas: que se vea quién las causa ---------- */
+/* junta las seguidas de una misma causa, para que salgan a la vez */
+const sube = e => e.t === 'fx' && e.a !== undefined;
+function brotes(evs) { const B = new Map(); let g = null, k = ''; for (const e of evs) { if (!sube(e)) { g = null; continue; } const q = String(e.by); if (!g || q !== k) { B.set(e, g = []); k = q; } g.push(e); } return B; }
+/* por qué se sube solo, con las palabras de su texto */
+const POR = { oj: 'Llega un enemigo', om: 'Maniobra jugada', oa: 'Cae un aliado', pre: 'Al atacar', end: 'Fin de turno', bc: 'Primera medida' };
+function causa([o, id] = [], r) {
+  if (!id) return ''; if (o === 'news') return NEWS[id].n; if (id === 'corrupcion') return 'Corrupción'; if (SYN[id]) return 'Sinergia de ' + PLU[id].replace(/<.?span>/g, ''); if (PERK[id]) return PERK[id][0];
+  if (HERO[id]) return HERO[id].pn; if (!C[id]) return ''; const k = o === r && Object.keys(POR).find(k => C[id][k]); return k ? POR[k] : nm(id);
+}
+/* de dónde sale: la carta, el líder, el cartel de la ley o, en una sinergia, otro del mismo tipo */
+function fuente(e, i) {
+  const [o, t] = e.by || []; if (!o) return null; if (o !== 'syn') return mid(o) || (SITIO[o] && [...SITIO[o]]);
+  const p = shown.p.findIndex(P => P.board.some(m => 'm' + m.u === e.r)), L = p < 0 ? [] : shown.p[t === 'Internacional' ? 1 - p : p].board.filter(m => isT(m.id, t) && !m.jail && 'm' + m.u !== e.r); return L.length ? mid('m' + L[i % L.length].u) : null;
+}
+const luz = (x, y, w, c, h = '') => { const d = document.createElement('div'); d.className = 'luz ' + c; d.style.cssText = `left:${x - w / 2}px;top:${y - w / 2}px;width:${w}px;height:${w}px`; d.innerHTML = h; fx.append(d); return d; };
+/* la estela: una flecha con cola que vuela hasta quien sube o baja */
+async function estela(o, b, mal, ms, z, u) {
+  const dx = b[0] - o[0], dy = b[1] - o[1], D = Math.hypot(dx, dy), alto = Math.min(110, 26 + D * .18), F = Array.from({ length: 11 }, (_, i) => { const q = i / 10; return { transform: `translate(${dx * q}px,${dy * q - alto * 4 * q * (1 - q)}px)` }; }), dur = (380 + Math.min(240, D * .45)) * z, c = mal ? 'baja' : '';
+  const L = Array.from({ length: 7 }, (_, i) => { const d = luz(o[0], o[1], u * (i ? .2 - i * .02 : .4), c + (i ? '' : ' fl0'), i ? '' : '<i></i>'); return d.animate(F.map((f, j) => ({ ...f, opacity: i ? .85 - i * .1 : 1 })), { duration: dur, delay: (ms + i * 26) * z, easing: 'cubic-bezier(.4,.05,.65,.95)', fill: 'both' }).finished.catch(() => { }).then(() => d.remove()); });
+  await L[0];
+}
+/* llega: brinca, brilla, suben (o bajan) flechas y los números cambian en ese momento */
+function llega(e, z, u, soft) {
+  const m = mid(e.r); if (!m) return; const el = m[2], b = m[3], mal = e.a < 0 || !e.a && e.h < 0, c = mal ? 'baja' : '', q = causa(e.by, e.r);
+  if (!e.ya) for (const [s, n] of [['.at', e.a], ['.hp', e.h]]) { const x = el.querySelector(s); if (x && n) { x.textContent = Math.max(0, +x.textContent + n); x.classList.toggle('up', n > 0); } }
+  pop('fl x brt ' + c, `${/este turno/.test(e.x) ? `+${e.a} este turno` : e.a || e.h ? dlt(e.a, e.h) : 'Sin cambios'}${q ? `<small>${q}</small>` : ''}`, Math.max(60, Math.min(innerWidth - 60, m[0])), m[1] - 10, 1900, `max-width:${Math.max(86, u * 1.12)}px`);
+  const r = document.createElement('div'); r.className = 'halo ' + c; r.style.cssText = `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px`; fx.append(r); r.animate([{ opacity: 0, scale: .9 }, { opacity: 1, scale: 1.04, offset: .25 }, { opacity: 0, scale: 1.16 }], { duration: 760 * z, easing: 'ease-out', fill: 'both' }).finished.catch(() => { }).then(() => r.remove());
+  tone(mal ? 300 : 520, .12, 'triangle', .1, 0, mal ? 150 : 880); if (soft) return;
+  el.animate(mal ? [{ scale: 1 }, { scale: .88, offset: .3 }, { scale: 1 }] : [{ scale: 1 }, { scale: 1.17, offset: .3 }, { scale: .97, offset: .7 }, { scale: 1 }], { duration: 420 * z, easing: 'ease-out' });
+  for (let i = 0; i < 5; i++) { const x = b.left + b.width * (.12 + i * .19), y = mal ? b.top + b.height * .2 : b.bottom - b.height * .15, d = luz(x, y, u * .17, 'pta ' + c), s = mal ? 1 : -1; d.animate([{ transform: 'none', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: `translateY(${s * b.height * (.55 + i % 2 * .2)}px)`, opacity: 0 }], { duration: 620 * z, delay: i % 3 * 70 * z, fill: 'both' }).finished.catch(() => { }).then(() => d.remove()); }
+}
+/* lanzado: ya ha volado un objeto suyo, así que no hace falta la estela */
+async function potencia(L, lanzado) {
+  const id = run, soft = calm.matches, z = (set.fast ? .6 : 1) * (Q.length ? .75 : 1), u = parseFloat(getComputedStyle($('#game')).getPropertyValue('--u')) || 90, da = new Set(); unlink();
+  await Promise.all(L.map(async (e, i) => {
+    const t = mid(e.r), o = lanzado ? null : fuente(e, i); if (!t) return;
+    if (o && o[2] !== t[2] && !soft) { if (o[2] && !da.has(o[2])) { da.add(o[2]); o[2].animate([{ scale: 1 }, { scale: 1.12, offset: .35 }, { scale: 1 }], { duration: 340 * z }); } await estela(o, t, e.a < 0 || !e.a && e.h < 0, i * 80, z, u); }
+    if (id === run && $('#game')) llega(e, z, u, soft);
+  }));
+  if (id === run) await wait(420);
+}
 /* dos esbirros se pegan: se juntan, desaparecen en una nube de polvo a golpes y vuelven a su sitio */
 async function rina(e) {
   const A = [mid(e.a), mid(e.b)]; if (!A[0] || !A[1]) return; const w = A[0][3].width, x = (A[0][0] + A[1][0]) / 2, y = (A[0][1] + A[1][1]) / 2, filas = new Set(A.map(m => m[2].parentNode));
@@ -692,14 +734,16 @@ async function abreCelda(el) {
   await anim(d, [{ opacity: 1 }, { opacity: 0 }], 260); d.remove();
 }
 async function playEv(evs) {
-  const id = run; let prev = '', back = null, suelta = -1; const T = tandas(evs);
+  const id = run; let prev = '', back = null, suelta = -1; const T = tandas(evs), B = brotes(evs);
   for (const e of evs) {
     if (id !== run || !$('#game')) return;
+    if (sube(e) && !B.has(e)) continue; // ya ha salido con las de su causa
     if (back && e.t !== 'dmg' && e.t !== 'atk') { const f = back; back = null; await f(); if (id !== run || !$('#game')) return; if (e.t === 'die') await wait(60); }
     else if (['dmg', 'die'].includes(prev) && prev !== e.t && e.t !== 'heal') await wait(prev === 'dmg' ? 330 : 300);
     if (T.has(e)) { await lanza(e.by, T.get(e)).catch(() => { }); if (id !== run || !$('#game')) return; }
     prev = e.t;
-    if (e.t === 'sync') render(e.s);
+    if (B.has(e)) { await potencia(B.get(e), T.has(e)); if (id !== run || !$('#game')) return; }
+    else if (e.t === 'sync') render(e.s);
     else if (e.t === 'draw') { if (suelta === e.p && !e.deck) suelta = -1; else await flyDraw(e); } // la que traen los porteros ya ha llegado
     else if (e.t === 'desalojo') { await desaloja(e); suelta = e.p; if (id !== run || !$('#game')) return; }
     else if (e.t === 'raid') await raid(e.u);
@@ -1032,14 +1076,14 @@ const valeC = c => !!c && !!HERO[c.h] && Array.isArray(c.deck) && (!(c.v >= 2) |
 const mapaDe = h => { const jefe = jefeDe(h, rec.des); return { map: nuevoMapa(h, jefe), jefe }; };
 /* una campaña de las de antes del mapa sigue en él, a la misma altura y con el mismo mazo y enchufes */
 function alDia(c) {
-  c.deck = okDeck(c.h, c.deck); if (c.v === 2) { alDiaMapa(c.map); c.v = 3; } if (c.v === 3 || c.v === 4) { alOtroBando(c.map, c.h); ponJefe(c, rec.des); c.v = 5; } if (c.v === 5) { sinDespacho(c.map, c.pos); return c; }
-  const o = mapaDe(c.h); let pos = null; for (let i = [0, 1, 3, 4, 6, 7, 8][c.st] || 0; i > 0; i--) pos = pick(sigue(o.map, pos)); return { v: 5, id: Date.now(), h: c.h, deck: c.deck, mas: c.deck.slice(18), perks: c.perks || [], ...o, pos, en: null, mod: 0, rw: c.rw || [] };
+  c.deck = okDeck(c.h, c.deck); if (c.v === 2) { alDiaMapa(c.map); c.v = 3; } if (c.v === 3 || c.v === 4) { alOtroBando(c.map, c.h); ponJefe(c, rec.des); c.v = 5; } if (c.v === 5) { sinDespacho(c.map, c.pos); /* rivales distintos en los combates que quedan, sin tocar el que esté a medias */ reparte(c.map, c.h, c.en ? c.en[0] + 1 : c.pos ? c.pos[0] + 1 : 0); c.v = 6; } if (c.v === 6) return c;
+  const o = mapaDe(c.h); let pos = null; for (let i = [0, 1, 3, 4, 6, 7, 8][c.st] || 0; i > 0; i--) pos = pick(sigue(o.map, pos)); return { v: 6, id: Date.now(), h: c.h, deck: c.deck, mas: c.deck.slice(18), perks: c.perks || [], ...o, pos, en: null, mod: 0, rw: c.rw || [] };
 }
 const CAMPS = { I: null, D: null }; { const v = load('camps', null), una = load('camp', null); for (const c of [una, v?.I, v?.D]) if (valeC(c)) CAMPS[HERO[c.h].s] = alDia(c); save('camps', CAMPS); save('camp', null); }
 const guardaC = () => { CAMPS[HERO[camp.h].s] = camp; save('camps', CAMPS); };
 const casilla = p => camp.map[p[0]][p[1]];
 function creaCamp(h) {
-  camp = { v: 5, id: Date.now() + (HERO[h].s === 'D' ? 1 : 0), h, deck: mazoSalida(h), mas: [], perks: [], ...mapaDe(h), pos: null, en: null, mod: 0, rw: [] }; guardaC();
+  camp = { v: 6, id: Date.now() + (HERO[h].s === 'D' ? 1 : 0), h, deck: mazoSalida(h), mas: [], perks: [], ...mapaDe(h), pos: null, en: null, mod: 0, rw: [] }; guardaC();
 }
 /* al tocar un líder en campaña: su poder y las cartas con las que sale, antes de decidir */
 function verMazo(h, si, ok, d = mazoSalida(h)) {
@@ -1083,7 +1127,7 @@ function ficha(p, va) {
   sfx.card(); const n = casilla(p), [t, x] = TIPOC[n.t], no = va ? 'Volver' : 'Cerrar';
   if (!n.f) return dialog(t, `<p>${x}</p>${va ? '' : '<p>Desde donde estás no se llega todavía.</p>'}`, [...(va ? [['Entrar', () => entraEn(p)]] : []), [no, close]]);
   const h = HERO[n.f], prox = va ? vidaDe(n) : n.hp;
-  dialog(n.t === 'b' ? nomC(n) : h.ca, `<div class="fr ${h.s}">${art(n.f)}<div><h3>${h.n}</h3><p><b>${t}.</b> ${n.t === 'b' && n.f === camp.h ? 'Tú mismo hace cuatro años, con tu mazo exacto y tus propias palabras.' : x}</p></div></div><ul class="frv"><li><b>${prox} de Vida</b></li><li><b>${h.pn}</b>: ${h.px}</li>${foeAdv(n).map(([a, b]) => `<li><b>${a}</b>: ${b}</li>`).join('')}${n.t === 'b' ? `<li><b>Real Decreto</b>: para los dos, solo desde la ronda ${DECJEFE}.</li>` : ''}<li>Nivel: ${['fácil', 'normal', 'difícil'][n.l]}.</li></ul>${va ? '' : '<p>Desde donde estás no se llega todavía.</p>'}`, [...(va ? [['Presentarse', () => entraEn(p)]] : []), [no, close]]);
+  dialog(n.t === 'b' ? nomC(n) : h.ca, `<div class="fr ${h.s}">${art(n.f)}<div><h3>${h.n}</h3><p><b>${t}.</b> ${n.t === 'b' && n.f === camp.h ? 'Tú mismo hace cuatro años, con tu mazo exacto y tus propias palabras.' : x}</p></div></div><ul class="frv"><li><b>${prox} de Vida</b></li><li><b>${h.pn}</b>: ${h.px}</li>${n.f === camp.h ? '' : `<li><b>Mazo de ${PLU[h.th].replace(/<.?span>/g, '')}</b></li>`}${foeAdv(n).map(([a, b]) => `<li><b>${a}</b>: ${b}</li>`).join('')}${n.t === 'b' ? `<li><b>Real Decreto</b>: para los dos, solo desde la ronda ${DECJEFE}.</li>` : ''}<li>Nivel: ${['fácil', 'normal', 'difícil'][n.l]}.</li></ul>${va ? '' : '<p>Desde donde estás no se llega todavía.</p>'}`, [...(va ? [['Presentarse', () => entraEn(p)]] : []), [no, close]]);
 }
 /* premios: tres cartas a elegir una (lista) o tres enchufes ({ p }) */
 const tresCartas = () => shuffle(fichables(camp.h, camp.pos ? camp.pos[0] : -1)), librePerk = () => shuffle(Object.keys(PERK).filter(p => !camp.perks.includes(p)));
