@@ -7,6 +7,8 @@ const TIPOC = {
 };
 /* por filas: con quién se empieza y cómo se va endureciendo. hp: Vida, l: nivel de la máquina, v: si usa su ventaja, k: lo complicadas que son sus cartas (`nivel`) */
 const FILAS = [{ hp: 16, l: 0, k: 1 }, 0, { hp: 20, l: 1, k: 1 }, { hp: 25, l: 1, k: 2 }, 0, { hp: 30, l: 1, v: 1, k: 2 }, 0, { hp: 35, l: 1, v: 1 }], COLS = 4, DIFICIL = 4;
+/* el Despacho, solo desde esta fila: antes el mazo es tan corto que quitar cartas no ayuda */
+const DESP = 6;
 /* los líderes de cada bando, en el orden en que salen de jefe en la campaña del otro. Se empieza con uno de cada, el que elija quien juega; ese se salta */
 const ORDEN = { I: ['pedro', 'yoli', 'ione', 'tabernero'], D: ['rojas', 'mariano', 'canas', 'mariscal'] };
 const JEFE = { pedro: ['fuero', 'jefe'], rojas: ['fuero', 'spin'], yoli: ['jefe', 'spin'], ione: ['spin', 'becarios'], tabernero: ['jefe', 'plató'], mariano: ['fuero', 'jefe'], canas: ['plató', 'spin'], mariscal: ['spin', 'jefe'] };
@@ -30,7 +32,7 @@ function nuevoMapa(h, jefe) {
   const B = shuffle(baronesDe(h)), suc = shuffle(Object.keys(SUCESOS));
   N.forEach((F, r) => {
     const L = F.filter(Boolean), f = FILAS[r]; L.forEach(n => { n.x = (rnd(17) - 8) / 100; n.to.sort(); });
-    if (!f) { const T = shuffle(['p', 'f', 'd', 's']); L.forEach((n, i) => { n.t = T[i]; if (n.t === 's') n.s = suc.pop(); }); return; }
+    if (!f) { const T = r < DESP ? [...shuffle(['p', 'f', 's']), 'f'] : shuffle(['p', 'f', 'd', 's']); L.forEach((n, i) => { n.t = T[i]; if (n.t === 's') n.s = suc.pop(); }); return; }
     const dos = B.splice(0, 2), dif = r > 2 && L.length > 1 && rnd(3) ? rnd(L.length) : -1;
     L.forEach((n, i) => { const e = i === dif, b = dos[i % 2], v = HERO[b].v; n.t = e ? 'e' : 'c'; n.f = b; n.hp = f.hp + (e ? DIFICIL : 0); n.l = f.l; n.perks = f.v || e ? [v] : []; if (e) n.perks.push(pick(['jefe', 'spin', 'becarios', 'fuero'].filter(k => k !== v))); });
   });
@@ -38,6 +40,10 @@ function nuevoMapa(h, jefe) {
 }
 /* pone al día la Vida y las ventajas de un mapa ya empezado, sin cambiar rivales ni caminos */
 const alDiaMapa = N => N.forEach((F, r) => F.forEach(n => { if (!n || !n.f) return; if (n.t === 'b') return void (n.hp = VIDAJEFE); const f = FILAS[r], v = HERO[n.f].v; n.hp = f.hp + (n.t === 'e' ? DIFICIL : 0); n.l = f.l; if (f.v && !n.perks.includes(v)) n.perks.unshift(v); }));
+/* un mapa empezado con Despachos demasiado pronto: los que quedan por delante pasan a ser otra cosa, si puede ser distinta de las de su fila */
+function sinDespacho(N, pos) {
+  N.forEach((F, r) => { if (r >= DESP || pos && r <= pos[0]) return; F.forEach(n => { if (n?.t !== 'd') return; n.t = ['p', 'f'].find(t => !F.some(o => o?.t === t)) || 'f'; }); });
+}
 /* un mapa empezado con rivales de tu bando: cada uno se cambia por uno del otro, siempre el mismo, y con su ventaja */
 function alOtroBando(N, h) {
   const L = shuffle(baronesDe(h)), por = {}; N.flat().forEach(n => {

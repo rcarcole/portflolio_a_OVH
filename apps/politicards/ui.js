@@ -1032,7 +1032,7 @@ const valeC = c => !!c && !!HERO[c.h] && Array.isArray(c.deck) && (!(c.v >= 2) |
 const mapaDe = h => { const jefe = jefeDe(h, rec.des); return { map: nuevoMapa(h, jefe), jefe }; };
 /* una campaña de las de antes del mapa sigue en él, a la misma altura y con el mismo mazo y enchufes */
 function alDia(c) {
-  c.deck = okDeck(c.h, c.deck); if (c.v === 2) { alDiaMapa(c.map); c.v = 3; } if (c.v === 3 || c.v === 4) { alOtroBando(c.map, c.h); ponJefe(c, rec.des); c.v = 5; } if (c.v === 5) return c;
+  c.deck = okDeck(c.h, c.deck); if (c.v === 2) { alDiaMapa(c.map); c.v = 3; } if (c.v === 3 || c.v === 4) { alOtroBando(c.map, c.h); ponJefe(c, rec.des); c.v = 5; } if (c.v === 5) { sinDespacho(c.map, c.pos); return c; }
   const o = mapaDe(c.h); let pos = null; for (let i = [0, 1, 3, 4, 6, 7, 8][c.st] || 0; i > 0; i--) pos = pick(sigue(o.map, pos)); return { v: 5, id: Date.now(), h: c.h, deck: c.deck, mas: c.deck.slice(18), perks: c.perks || [], ...o, pos, en: null, mod: 0, rw: c.rw || [] };
 }
 const CAMPS = { I: null, D: null }; { const v = load('camps', null), una = load('camp', null); for (const c of [una, v?.I, v?.D]) if (valeC(c)) CAMPS[HERO[c.h].s] = alDia(c); save('camps', CAMPS); save('camp', null); }
