@@ -626,7 +626,7 @@ async function vuela(o, t, k, w, ms, z, soft, yo, lado = 0) {
   if (soft) { d.style.transform = at(dx, dy, 1, 0); await wait(260); return d.remove(); }
   const F = Array.from({ length: 13 }, (_, i) => { const q = i / 12, cu = cv * Math.sin(Math.PI * q); return { transform: at(dx * q - dy * cu, dy * q + dx * cu - alto * 4 * q * (1 - q), .55 + .6 * Math.sin(Math.min(1, q * 1.6) * Math.PI / 2), giro * q), opacity: 1 }; });
   await d.animate(F, { duration: (yo ? 560 : 420 + Math.min(260, D * .5)) * z, delay: ms * z, easing: 'cubic-bezier(.35,.1,.7,.9)', fill: 'both' }).finished.catch(() => { });
-  if (!d.isConnected) return; tone(170, .08, 'square', .08, 0, 70); const c = SALPICA[k];
+  if (!d.isConnected) return; tone(170, .08, 'square', .08, 0, 70); if (k === 'adoquin') { noise(.14, .5, 380); tone(80, .16, 'sine', .28, 0, 38); quake(4); } const c = SALPICA[k];
   for (let i = 0; i < (c ? 9 : 5); i++) { const s = document.createElement('i'), a = Math.random() * 6.28, q = w * (.5 + Math.random() * .8), m = 5 + Math.random() * (c ? 9 : 4); s.className = 'gota'; s.style.cssText = `left:${b[0]}px;top:${b[1]}px;width:${m}px;height:${m}px;background:${c || '#fff'};${PXON ? 'border-radius:0' : ''}`; fx.append(s); s.animate([{ transform: 'translate(-50%,-50%)' }, { transform: `translate(${Math.cos(a) * q}px,${Math.sin(a) * q * .8}px)`, opacity: 1, offset: .5 }, { transform: `translate(${Math.cos(a) * q * 1.15}px,${Math.sin(a) * q + w * .5}px)`, opacity: 0 }], { duration: 480 }).finished.catch(() => { }).finally(() => s.remove()); }
   /* rebota y desaparece mientras sale el daño */
   const s = -lado || (Math.random() < .5 ? -1 : 1); d.animate([{ transform: at(dx, dy, 1.15, giro), opacity: 1 }, { transform: at(dx + s * w * .5, dy - w * .45, .9, giro + s * 90), opacity: 1, offset: .45 }, { transform: at(dx + s * w * .9, dy + w * .5, .7, giro + s * 200), opacity: 0 }], { duration: 380 * z, fill: 'both' }).finished.catch(() => { }).finally(() => d.remove());
@@ -975,7 +975,7 @@ function finish() {
   $('#h' + l)?.classList.add('vencido'); setTimeout(() => { if (id !== run || hecho) return; bubble('h' + l, q); sfx.talk(HERO[h].n); addEventListener('pointerdown', sigue); setTimeout(sigue, q[1] ? 5200 : 2600); }, 500);
 }
 function papeles(tie, w, l, won) {
-  const next = M.camp ? [[won ? 'Continuar campaña' : 'Volver a la campaña', () => campEnd(won)]] : M.net ? [['Pedir la revancha', otra], ['Volver a la sala', multi], ['Portada', menu]] : [['Revancha', () => otraVez()], ['Portada', menu]];
+  const next = M.camp ? [...(won ? [] : [['Revancha', otroIntento]]), [won ? 'Continuar campaña' : 'Volver a la campaña', () => campEnd(won)]] : M.net ? [['Pedir la revancha', otra], ['Volver a la sala', multi], ['Portada', menu]] : [['Revancha', () => otraVez()], ['Portada', menu]];
   modal.innerHTML = `<div class="papers"><div class="res"><h2>${tie ? 'Bloqueo total: se repiten elecciones' : won ? '¡Has ganado!' : 'Has perdido'}</h2>${hemiSvg('hf')}${tie ? '' : `<p>${HERO[S.p[w].hero].n} termina con ${S.p[w].hp} de Vida: <b>${seats(S, w)}</b> escaños a <b>${SEATS - seats(S, w)}</b>.</p>`}${M.motivo ? `<p><b>${M.motivo}</b></p>` : ''}<p>Un mismo resultado, dos periódicos:</p></div>${tie ? "" : prensa(w, l)}${(a => `<aside class="arch"><b>Del archivo</b> «${a[0]}» <small>${a[1]}</small></aside>`)(fresh('arch', ARCH))}<div class="row" style="grid-column:1/-1">${next.map((n, i) => `<button class="btn ${i ? 'alt' : ''}" data-b="${i}">${n[0]}</button>`).join('')}</div></div>`;
   modal.hidden = false; modal.scrollTop = 0; fillHemi($('#hf'), tie ? 175 : seats(S, 0), lados(S.p[0].hero, S.p[1].hero)); next.forEach((n, i) => { modal.querySelector(`[data-b="${i}"]`).onclick = n[1]; });
   reta();
@@ -1085,6 +1085,10 @@ function efecto(p, e) {
 function elige(q, n, cb) {
   const sel = [], pinta = () => { const d = [...camp.deck]; sel.forEach(c => d.splice(d.indexOf(c), 1)); dialog(n > 1 ? `Elige ${n} cartas para ${q}` : `Elige una carta para ${q}`, `<p>Toca una carta del mazo. ${sel.length ? `Elegida${sel.length > 1 ? 's' : ''}: <b>${sel.map(c => C[c].n).join(', ')}</b>.` : ''}</p>${deckList(d, camp.mas)}`, [['Confirmar', () => cb(sel)], ['Volver al mapa', close]]); modal.querySelector('[data-b="0"]').disabled = sel.length < n; wireDl(modal, c => { sfx.card(); if (sel.length >= n) sel.shift(); sel.push(c); pinta(); }); };
   pinta();
+}
+/* revancha en campaña: el mismo combate otra vez, sin pasar por el mapa */
+function otroIntento() {
+  const c = CAMPS[HERO[S.p[0].hero].s]; if (!c?.en || M.cid && M.cid !== c.id) return campEnd(false); camp = c; entraEn(c.en);
 }
 function campEnd(won) {
   /* la partida puede ser de la campaña del otro bando */

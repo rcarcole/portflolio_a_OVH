@@ -26,7 +26,7 @@ const TIRO = {
   tomate: `<path d="M32 17C16 9 5 21 7 36c2 14 13 21 25 21s23-7 25-21C59 21 48 9 32 17z" fill="#e63524" ${K0}/><path d="M32 18l-12-4 9-2-1-8 6 6 8-5-2 8 9 2-12 4z" fill="#3f9434" ${K0}/><path d="M15 31c0 5 1 8 4 11" fill="none" stroke="#ff9a8c" stroke-width="4" stroke-linecap="round"/>`,
   motosierra: `<path d="M28 24h28q6 6 0 14H28z" fill="#cdd3dd" ${K0}/><path d="M32 20l3 4 4-4 3 4 4-4 3 4 4-4 3 5M32 43l3-4 4 4 3-4 4 4 3-4 4 4 3-5" fill="none" stroke="#5a606d" stroke-width="3"/><path d="M4 20h24v26H8q-4 0-4-5z" fill="#ff7b1c" ${K0}/><path d="M9 20c0-12 16-12 16 0" fill="none" stroke="#241a1c" stroke-width="5"/><path d="M10 30h12M10 37h12" stroke="#8a3a05" stroke-width="3"/>`,
   papeleta: `<path d="M6 16h52v34H6z" fill="#fff" ${K0}/><path d="M6 17l26 19 26-19" fill="none" ${K0}/><path d="M23 42l6 6 14-14" fill="none" stroke="#1c7a3c" stroke-width="6" stroke-linecap="round"/>`,
-  megafono: `<path d="M10 26l34-17v42L10 38z" fill="#a24be0" ${K0}/><path d="M4 25h9v14H4z" fill="#f4eedd" ${K0}/><path d="M17 40l4 16h9l-4-13z" fill="#6d2a9c" ${K0}/><ellipse cx="45" cy="30" rx="6" ry="21" fill="#d8a9f7" ${K0}/><path d="M55 20l6-4M56 30h7M55 40l6 4" stroke="#ffd23f" stroke-width="4" stroke-linecap="round"/>`,
+  adoquin: `<path d="M32 9l26 12-26 13L6 21z" fill="#c9c5bd" ${K0}/><path d="M6 21l26 13v23L6 43z" fill="#98938b" ${K0}/><path d="M58 21L32 34v23l26-14z" fill="#6f6b66" ${K0}/><path d="M14 21l18-8" stroke="#ece8df" stroke-width="4" stroke-linecap="round"/><g fill="#77736c"><circle cx="33" cy="26" r="2"/><circle cx="44" cy="20" r="2"/><circle cx="14" cy="33" r="2.500"/><circle cx="25" cy="46" r="2.500"/></g><g fill="#4e4b47"><circle cx="41" cy="44" r="2.500"/><circle cx="51" cy="33" r="2.500"/></g><path d="M20 34l4 6-3 5" fill="none" stroke="#6b6761" stroke-width="2.500" stroke-linecap="round"/>`,
   reloj: `<path d="M16 54l-5 7M48 54l5 7" stroke="#241a1c" stroke-width="6" stroke-linecap="round"/><path d="M8 18c-3-11 9-14 14-8zM56 18c3-11-9-14-14-8z" fill="#ff3d9a" ${K0}/><circle cx="32" cy="34" r="23" fill="#ff3d9a" ${K0}/><circle cx="32" cy="34" r="16" fill="#fff"/><path d="M32 24v10l8 5" fill="none" stroke="#241a1c" stroke-width="5" stroke-linecap="round"/>`,
   jarra: `<path d="M44 24h9q6 0 6 7v9q0 8-7 8h-8" fill="none" stroke="#241a1c" stroke-width="9"/><path d="M44 24h9q6 0 6 7v9q0 8-7 8h-8" fill="none" stroke="#dfe9ee" stroke-width="4"/><path d="M10 20h34v38H10z" fill="#ffb92e" ${K0}/><path d="M19 30v20M28 30v20M36 30v20" stroke="#e08e0c" stroke-width="4"/><path d="M7 21c-2-9 7-12 11-8 4-8 15-7 17 0 8-4 14 3 11 9-5 5-10 1-13 3-4 4-8 0-11-1-4 5-13 4-15-3z" fill="#fff" ${K0}/>`,
   encuesta: `<rect x="7" y="6" width="50" height="52" rx="4" fill="#fff" ${K0}/><path d="M17 50V32M29 50V20M41 50V38" stroke-width="8" stroke="#e0312f"/><path d="M29 50V20" stroke-width="8" stroke="#1e9bff"/><path d="M41 50V38" stroke-width="8" stroke="#5fd11f"/><path d="M13 51h39" stroke="#241a1c" stroke-width="3"/><path d="M44 28c-2-9 9-9 8-2 0 4-4 4-4 8" fill="none" stroke="#241a1c" stroke-width="3"/>`,
@@ -45,10 +45,12 @@ const LANZA = {
   blanque: ['periodico'], petardos: ['petardo'], okdiablo: ['movil'], galeote: ['movil'], almeida: ['balon'], delval: ['jarra'], hilillos: ['fuel'], barullo: ['micro'], sexter: ['mando'], pubico: ['periodico'], rosca: ['mando'], silvan: ['tijeras'],
   patxi: ['mazo'], tallado: ['carpeta'], echenique: ['tuit'], paje: ['tomate'], loldo: ['mascarilla'], ardilla: ['bellota'], motosierra: ['motosierra'],
   juez: ['citacion'], tejero: ['tricornio'], funcionario: ['sello'], labordeta: ['mochila'], tezanillos: ['encuesta'],
-  ione: ['megafono'], yoli: ['reloj'], mariano: ['at'], tabernero: ['jarra']
+  ione: ['adoquin'], yoli: ['reloj'], mariano: ['at'], tabernero: ['jarra']
 };
+/* los rivales de la campaña lanzan lo mismo que el líder cuyo poder usan */
+for (const b of BARONES) if (LANZA[b.ba]) LANZA[b.id] = LANZA[b.ba];
 /* de qué color salpica al llegar */
-const SALPICA = { fuel: '#1c1b20', platano: '#ffe680', manzana: '#ff8f7d', naranja: '#ffb14d', tomate: '#e63524', barro: '#6f4a26', jarabe: '#a4581f', petardo: '#ffb21e', jarra: '#ffd35c', bellota: '#c8842f', moneda: '#ffdc6b', carne: '#5fd11f' };
+const SALPICA = { adoquin: '#a39e95', fuel: '#1c1b20', platano: '#ffe680', manzana: '#ff8f7d', naranja: '#ffb14d', tomate: '#e63524', barro: '#6f4a26', jarabe: '#a4581f', petardo: '#ffb21e', jarra: '#ffd35c', bellota: '#c8842f', moneda: '#ffdc6b', carne: '#5fd11f' };
 /* en pixel art, el dibujo se reduce a 24 puntos y se amplía sin suavizar */
 const PIXT = {};
 const tiroSvg = k => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">${TIRO[k]}</svg>`;
